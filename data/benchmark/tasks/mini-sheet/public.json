@@ -1,0 +1,20 @@
+[
+ {
+  "name": "basic-recalc",
+  "stdin": "set A1 5\nset A2 =A1*2\nget A2\nset A1 7\nget A2\n",
+  "stdout": "10\n14\n",
+  "target": false
+ },
+ {
+  "name": "errors-print",
+  "stdin": "set A1 10\nset B1 =A1/0\nset C1 =B1+1\nset D1 abc\nset A2 =D1+1\nprint A1:D2\n",
+  "stdout": "10\t#DIV/0!\t#DIV/0!\tabc\n#VALUE!\t\t\t\n",
+  "target": false
+ },
+ {
+  "name": "cycle-break",
+  "stdin": "set A1 =B1\nset B1 =A1\nset C1 =A1+1\nget C1\nset B1 3\nget C1\nset A1 =\n",
+  "stdout": "#CYCLE!\n4\nerror: parse A1\n",
+  "target": false
+ }
+]

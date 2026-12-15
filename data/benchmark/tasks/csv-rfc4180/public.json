@@ -1,0 +1,20 @@
+[
+ {
+  "name": "simple",
+  "stdin": "a,b,c\n1,2,3\n",
+  "stdout": "record 1 (3 fields)\n  [1] 1:a\n  [2] 1:b\n  [3] 1:c\nrecord 2 (3 fields)\n  [1] 1:1\n  [2] 1:2\n  [3] 1:3\nsummary: 2 records, 6 fields\n",
+  "target": false
+ },
+ {
+  "name": "quoted",
+  "stdin": "name,note\n\"Smith, J\",\"say \"\"hi\"\"\"\r\n",
+  "stdout": "record 1 (2 fields)\n  [1] 4:name\n  [2] 4:note\nrecord 2 (2 fields)\n  [1] 8:Smith, J\n  [2] 8:say \"hi\"\nsummary: 2 records, 4 fields\n",
+  "target": false
+ },
+ {
+  "name": "bad-quote",
+  "stdin": "a,b\nx\"y,z\n",
+  "stdout": "error: line 2 col 2: quote in unquoted field\n",
+  "target": false
+ }
+]

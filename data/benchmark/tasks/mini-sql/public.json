@@ -1,0 +1,20 @@
+[
+ {
+  "name": "smoke-basic",
+  "stdin": "create table t (id int, name text);\ninsert into t values (1,'a'),(2,'b'),(3,'c');\nselect * from t where id > 1;\nupdate t set name = 'z' where id = 2;\ndelete from t where id = 3;\nselect id, name from t;\n",
+  "stdout": "OK\nINSERT 3\nid | name\n---+-----\n2  | b\n3  | c\n(2 rows)\nUPDATE 1\nDELETE 1\nid | name\n---+-----\n1  | a\n2  | z\n(2 rows)\n",
+  "target": false
+ },
+ {
+  "name": "smoke-group",
+  "stdin": "create table emp (id int, name text, dept text, score int);\ninsert into emp values (1,'ann','eng',90),(2,'bob','eng',NULL),(3,'cy','ops',70),(4,'di','ops',85),(5,'ed','eng',75),(6,'flo',NULL,60),(7,'gus','ops',NULL),(8,'hal','eng',90);\nselect dept, count(*), sum(score) from emp group by dept order by dept;\n",
+  "stdout": "OK\nINSERT 8\ndept | count(*) | sum(score)\n-----+----------+-----------\nNULL | 1        | 60\neng  | 4        | 255\nops  | 3        | 155\n(3 rows)\n",
+  "target": false
+ },
+ {
+  "name": "repro-desc-nulls",
+  "stdin": "create table emp (id int, name text, dept text, score int);\ninsert into emp values (1,'ann','eng',90),(2,'bob','eng',NULL),(3,'cy','ops',70),(4,'di','ops',85),(5,'ed','eng',75),(6,'flo',NULL,60),(7,'gus','ops',NULL),(8,'hal','eng',90);\nselect name, score from emp order by score desc, id;\n",
+  "stdout": "OK\nINSERT 8\nname | score\n-----+------\nann  | 90\nhal  | 90\ndi   | 85\ned   | 75\ncy   | 70\nflo  | 60\nbob  | NULL\ngus  | NULL\n(8 rows)\n",
+  "target": true
+ }
+]

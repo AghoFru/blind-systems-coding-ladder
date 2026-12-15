@@ -1,0 +1,188 @@
+[
+ {
+  "name": "static-over-param",
+  "stdin": "route GET / home\nroute GET /users/:id user\nroute GET /users/:id/posts/*rest posts\nroute POST /users/:id/posts newpost\nroute GET /users/me me\nroute DELETE /users/:id deluser\nroute GET /static/*path static\nroute PUT /users/:id/profile putprofile\n---\nGET /users/me HTTP/1.1\n\nGET /users/you HTTP/1.1\n\nGET /users/ME HTTP/1.1\n\n",
+  "stdout": "200 me\n200 user id=you\n200 user id=ME\n",
+  "target": false
+ },
+ {
+  "name": "backtrack",
+  "stdin": "route GET /a/b/c abc\nroute GET /a/:x/d axd\nroute GET /a/*r arest\nroute GET /:p/b pb\nroute GET /a/b/*w abw\n---\nGET /a/b/d HTTP/1.1\n\nGET /a/b/c HTTP/1.1\n\nGET /a/b/e HTTP/1.1\n\nGET /a/q/d HTTP/1.1\n\nGET /a/q/e/f HTTP/1.1\n\nGET /z/b HTTP/1.1\n\nGET /a/b HTTP/1.1\n\nGET /a HTTP/1.1\n\nGET /a/b/c/d HTTP/1.1\n\n",
+  "stdout": "200 abw w=d\n200 abc\n200 abw w=e\n200 axd x=q\n200 arest r=q/e/f\n200 pb p=z\n200 arest r=b\n404\n200 abw w=c/d\n",
+  "target": false
+ },
+ {
+  "name": "backtrack-no-deep-wildcard",
+  "stdin": "route GET /a/b/c abc\nroute GET /a/:x/d axd\nroute GET /a/*r arest\nroute GET /:p/b pb\n---\nGET /a/b/d HTTP/1.1\n\nGET /a/b/e HTTP/1.1\n\nGET /a/b HTTP/1.1\n\nGET /a/b/c/d HTTP/1.1\n\n",
+  "stdout": "200 axd x=b\n200 arest r=b/e\n200 arest r=b\n200 arest r=b/c/d\n",
+  "target": false
+ },
+ {
+  "name": "wildcard-needs-segment",
+  "stdin": "route GET / home\nroute GET /users/:id user\nroute GET /users/:id/posts/*rest posts\nroute POST /users/:id/posts newpost\nroute GET /users/me me\nroute DELETE /users/:id deluser\nroute GET /static/*path static\nroute PUT /users/:id/profile putprofile\n---\nGET /static HTTP/1.1\n\nGET /static/ HTTP/1.1\n\nGET /static/css/site.css HTTP/1.1\n\nGET /users/5/posts HTTP/1.1\n\nGET /users/5/posts/a/b/c HTTP/1.1\n\n",
+  "stdout": "404\n301 Location: /static\n200 static path=css/site.css\n405 Allow: POST\n200 posts id=5 rest=a/b/c\n",
+  "target": false
+ },
+ {
+  "name": "allow-lists",
+  "stdin": "route GET / home\nroute GET /users/:id user\nroute GET /users/:id/posts/*rest posts\nroute POST /users/:id/posts newpost\nroute GET /users/me me\nroute DELETE /users/:id deluser\nroute GET /static/*path static\nroute PUT /users/:id/profile putprofile\n---\nPUT /users/3 HTTP/1.1\n\nGET /users/3/posts HTTP/1.1\n\nPUT /users/3/posts HTTP/1.1\n\nPOST /users/me HTTP/1.1\n\nPOST / HTTP/1.1\n\nPATCH /static/x HTTP/1.1\n\nDELETE /users/3/profile HTTP/1.1\n\nPURGE /users/3 HTTP/1.1\n\nPURGE /zzz HTTP/1.1\n\n",
+  "stdout": "405 Allow: DELETE, GET, HEAD\n405 Allow: POST\n405 Allow: POST\n405 Allow: DELETE, GET, HEAD\n405 Allow: GET, HEAD\n405 Allow: GET, HEAD\n405 Allow: PUT\n405 Allow: DELETE, GET, HEAD\n404\n",
+  "target": false
+ },
+ {
+  "name": "head-fallback",
+  "stdin": "route GET / home\nroute GET /users/:id user\nroute GET /users/:id/posts/*rest posts\nroute POST /users/:id/posts newpost\nroute GET /users/me me\nroute DELETE /users/:id deluser\nroute GET /static/*path static\nroute PUT /users/:id/profile putprofile\n---\nHEAD /users/9 HTTP/1.1\n\nHEAD / HTTP/1.1\n\nHEAD /users/9/posts HTTP/1.1\n\nHEAD /nothing HTTP/1.1\n\nHEAD /users/9/profile HTTP/1.1\n\n",
+  "stdout": "200 user id=9\n200 home\n405 Allow: POST\n404\n405 Allow: PUT\n",
+  "target": false
+ },
+ {
+  "name": "head-405",
+  "stdin": "route POST /submit sub\nroute GET /x/:v xv\n---\nHEAD /submit HTTP/1.1\n\nHEAD /x/1 HTTP/1.1\n\nPOST /x/1 HTTP/1.1\n\n",
+  "stdout": "405 Allow: POST\n200 xv v=1\n405 Allow: GET, HEAD\n",
+  "target": false
+ },
+ {
+  "name": "percent-decoding",
+  "stdin": "route GET / home\nroute GET /users/:id user\nroute GET /users/:id/posts/*rest posts\nroute POST /users/:id/posts newpost\nroute GET /users/me me\nroute DELETE /users/:id deluser\nroute GET /static/*path static\nroute PUT /users/:id/profile putprofile\n---\nGET /users/a%20b HTTP/1.1\n\nGET /users/a%2Fb HTTP/1.1\n\nGET /users/a%2fb/posts/c%2Fd/e%41 HTTP/1.1\n\nGET /users/%41%42 HTTP/1.1\n\nGET /users/%c3%a9 HTTP/1.1\n\nGET /users/x%5Cy%0Az%7F HTTP/1.1\n\nGET /users/%6De HTTP/1.1\n\nGET /static/a%2Fb%2Fc HTTP/1.1\n\n",
+  "stdout": "200 user id=a\\x20b\n200 user id=a/b\n200 posts id=a/b rest=c/d/eA\n200 user id=AB\n200 user id=\u00e9\n200 user id=x\\x5cy\\x0az\\x7f\n200 me\n200 static path=a/b/c\n",
+  "target": false
+ },
+ {
+  "name": "percent-static-match",
+  "stdin": "route GET /a/b ab\n---\nGET /a%2Fb HTTP/1.1\n\nGET /a/%62 HTTP/1.1\n\nGET /%61/b HTTP/1.1\n\n",
+  "stdout": "404\n200 ab\n200 ab\n",
+  "target": false
+ },
+ {
+  "name": "percent-errors",
+  "stdin": "route GET / home\nroute GET /users/:id user\nroute GET /users/:id/posts/*rest posts\nroute POST /users/:id/posts newpost\nroute GET /users/me me\nroute DELETE /users/:id deluser\nroute GET /static/*path static\nroute PUT /users/:id/profile putprofile\n---\nGET /users/%zz HTTP/1.1\n\nGET /users/%4 HTTP/1.1\n\nGET /users/% HTTP/1.1\n\nGET /users/ab% HTTP/1.1\n\nGET /users/%00 HTTP/1.1\n\nGET /users/%g1 HTTP/1.1\n\nGET /users/%41?q=%zz HTTP/1.1\n\nGET /users/%1 HTTP/1.1\n\nGET /nope//%zz HTTP/1.1\n\n",
+  "stdout": "400 bad percent-encoding\n400 bad percent-encoding\n400 bad percent-encoding\n400 bad percent-encoding\n400 bad percent-encoding\n400 bad percent-encoding\n200 user id=A\n400 bad percent-encoding\n400 bad percent-encoding\n",
+  "target": false
+ },
+ {
+  "name": "query-stripped",
+  "stdin": "route GET / home\nroute GET /users/:id user\nroute GET /users/:id/posts/*rest posts\nroute POST /users/:id/posts newpost\nroute GET /users/me me\nroute DELETE /users/:id deluser\nroute GET /static/*path static\nroute PUT /users/:id/profile putprofile\n---\nGET /users/5?x=1&y=2 HTTP/1.1\n\nGET /?a=b HTTP/1.1\n\nGET /users/5/posts/a?b/c HTTP/1.1\n\nGET /users/5/?x=1 HTTP/1.1\n\nGET /static/a#frag HTTP/1.1\n\nGET /? HTTP/1.1\n\n",
+  "stdout": "200 user id=5\n200 home\n200 posts id=5 rest=a\n301 Location: /users/5\n200 static path=a#frag\n200 home\n",
+  "target": false
+ },
+ {
+  "name": "normalize-redirects",
+  "stdin": "route GET / home\nroute GET /users/:id user\nroute GET /users/:id/posts/*rest posts\nroute POST /users/:id/posts newpost\nroute GET /users/me me\nroute DELETE /users/:id deluser\nroute GET /static/*path static\nroute PUT /users/:id/profile putprofile\n---\nGET /users//5 HTTP/1.1\n\nGET /users/5/ HTTP/1.1\n\nGET /users/./5 HTTP/1.1\n\nGET /users/x/../5 HTTP/1.1\n\nGET /../users/5 HTTP/1.1\n\nGET /a/b/../../users/5 HTTP/1.1\n\nGET // HTTP/1.1\n\nGET /. HTTP/1.1\n\nGET /.. HTTP/1.1\n\nGET /users/5/.. HTTP/1.1\n\nGET /nothing/ HTTP/1.1\n\nPOST /users/5/posts/ HTTP/1.1\n\nGET /users/5/%2e%2e HTTP/1.1\n\nGET /a%2Fb/../c/ HTTP/1.1\n\nGET /users/5/./ HTTP/1.1\n\nGET /... HTTP/1.1\n\nGET /a/%41//./b/ HTTP/1.1\n\n",
+  "stdout": "301 Location: /users/5\n301 Location: /users/5\n301 Location: /users/5\n301 Location: /users/5\n301 Location: /users/5\n301 Location: /users/5\n301 Location: /\n301 Location: /\n301 Location: /\n301 Location: /users\n301 Location: /nothing\n301 Location: /users/5/posts\n404\n301 Location: /c\n301 Location: /users/5\n404\n301 Location: /a/%41/b\n",
+  "target": false
+ },
+ {
+  "name": "redirect-wins-over-405",
+  "stdin": "route GET / home\nroute GET /users/:id user\nroute GET /users/:id/posts/*rest posts\nroute POST /users/:id/posts newpost\nroute GET /users/me me\nroute DELETE /users/:id deluser\nroute GET /static/*path static\nroute PUT /users/:id/profile putprofile\n---\nPUT /users//5 HTTP/1.1\n\nGET /static//x HTTP/1.1\n\nGET /static/./x HTTP/1.1\n\nGET /static/..x HTTP/1.1\n\n",
+  "stdout": "301 Location: /users/5\n301 Location: /static/x\n301 Location: /static/x\n200 static path=..x\n",
+  "target": false
+ },
+ {
+  "name": "content-length-body",
+  "stdin": "route GET / home\nroute GET /users/:id user\nroute GET /users/:id/posts/*rest posts\nroute POST /users/:id/posts newpost\nroute GET /users/me me\nroute DELETE /users/:id deluser\nroute GET /static/*path static\nroute PUT /users/:id/profile putprofile\n---\nPOST /users/1/posts HTTP/1.1\nHost: a\nContent-Length: 18\n\nGET /users/me HTTPGET /users/me HTTP/1.1\n\nPOST /users/2/posts HTTP/1.1\ncontent-length:12\n\na\n\nb\n\nGET /\nGET / HTTP/1.1\n\n",
+  "stdout": "200 newpost id=1\n200 me\n200 newpost id=2\n200 home\n",
+  "target": false
+ },
+ {
+  "name": "content-length-bodies-with-requests",
+  "stdin": "route GET / home\nroute GET /users/:id user\nroute GET /users/:id/posts/*rest posts\nroute POST /users/:id/posts newpost\nroute GET /users/me me\nroute DELETE /users/:id deluser\nroute GET /static/*path static\nroute PUT /users/:id/profile putprofile\n---\nPOST /users/1/posts HTTP/1.1\nContent-Length: 27\n\nGET /users/me HTTP/1.1\n\nXY\nGET /users/7 HTTP/1.1\n\n",
+  "stdout": "200 newpost id=1\n200 user id=7\n",
+  "target": false
+ },
+ {
+  "name": "content-length-zero-and-spaces",
+  "stdin": "route GET / home\nroute GET /users/:id user\nroute GET /users/:id/posts/*rest posts\nroute POST /users/:id/posts newpost\nroute GET /users/me me\nroute DELETE /users/:id deluser\nroute GET /static/*path static\nroute PUT /users/:id/profile putprofile\n---\nPOST /users/1/posts HTTP/1.1\nContent-Length:   0  \n\nGET /users/1 HTTP/1.1\nContent-Length:\t3\t\n\nabcGET / HTTP/1.1\n\n",
+  "stdout": "200 newpost id=1\n200 user id=1\n200 home\n",
+  "target": false
+ },
+ {
+  "name": "content-length-short-eof",
+  "stdin": "route GET / home\nroute GET /users/:id user\nroute GET /users/:id/posts/*rest posts\nroute POST /users/:id/posts newpost\nroute GET /users/me me\nroute DELETE /users/:id deluser\nroute GET /static/*path static\nroute PUT /users/:id/profile putprofile\n---\nPOST /users/1/posts HTTP/1.1\nContent-Length: 500\n\nGET / HTTP/1.1\n\n",
+  "stdout": "200 newpost id=1\n",
+  "target": false
+ },
+ {
+  "name": "content-length-errors",
+  "stdin": "route GET / home\nroute GET /users/:id user\nroute GET /users/:id/posts/*rest posts\nroute POST /users/:id/posts newpost\nroute GET /users/me me\nroute DELETE /users/:id deluser\nroute GET /static/*path static\nroute PUT /users/:id/profile putprofile\n---\nPOST /users/1/posts HTTP/1.1\nContent-Length: abc\n\nPOST /users/1/posts HTTP/1.1\nContent-Length: \n\nPOST /users/1/posts HTTP/1.1\nContent-Length: -1\n\nPOST /users/1/posts HTTP/1.1\nContent-Length: 3\nContent-Length: 3\n\nabcGET / HTTP/1.1\n\nGET /users/1 HTTP/1.1\nContent-Length: 1234567890\n\nGET /users/2 HTTP/1.1\nContent-Length: 4 4\n\nxxxxGET /users/3 HTTP/1.1\n\n",
+  "stdout": "400 bad content-length\n400 bad content-length\n400 bad content-length\n400 bad content-length\n200 home\n400 bad content-length\n400 bad content-length\n400 bad method\n",
+  "target": false
+ },
+ {
+  "name": "bad-request-lines",
+  "stdin": "route GET / home\nroute GET /users/:id user\nroute GET /users/:id/posts/*rest posts\nroute POST /users/:id/posts newpost\nroute GET /users/me me\nroute DELETE /users/:id deluser\nroute GET /static/*path static\nroute PUT /users/:id/profile putprofile\n---\nGET /users/1\n\nGET  /users/1 HTTP/1.1\n\nGET /users/1 HTTP/1.1 extra\n\nget /users/1 HTTP/1.1\n\nGET /users/1 HTTP/1.0\n\nGET /users/1 http/1.1\n\nGET users/1 HTTP/1.1\n\nGET * HTTP/1.1\n\nG3T / HTTP/1.1\n\nGET /users/1 HTTP/1.1 \n\n GET / HTTP/1.1\n\nGET\t/ HTTP/1.1\n\nGET / HTTP/1.1\n\n",
+  "stdout": "400 bad request line\n400 bad request line\n400 bad request line\n400 bad method\n400 bad version\n400 bad version\n400 bad target\n400 bad target\n400 bad method\n400 bad request line\n400 bad request line\n400 bad request line\n200 home\n",
+  "target": false
+ },
+ {
+  "name": "bad-headers",
+  "stdin": "route GET / home\nroute GET /users/:id user\nroute GET /users/:id/posts/*rest posts\nroute POST /users/:id/posts newpost\nroute GET /users/me me\nroute DELETE /users/:id deluser\nroute GET /static/*path static\nroute PUT /users/:id/profile putprofile\n---\nGET / HTTP/1.1\nHost x\n\nGET / HTTP/1.1\nHost: x\n: novalue\n\nGET / HTTP/1.1\nHo st: x\n\nGET / HTTP/1.1\n Host: x\n\nGET / HTTP/1.1\nX-Empty:\n\nGET / HTTP/1.1\nX-A: 1\nX-B:2\nX_C: 3\n\nGET / HTTP/1.1\nA: b: c\n\nGET / HTTP/1.1\nHost : x\n\nBAD\nHost x\n\nGET /users/%zz HTTP/1.1\noops\n\n",
+  "stdout": "400 bad header\n400 bad header\n400 bad header\n400 bad header\n200 home\n400 bad header\n200 home\n400 bad header\n400 bad request line\n400 bad header\n",
+  "target": false
+ },
+ {
+  "name": "crlf-input",
+  "stdin": "route GET / home\r\nroute GET /users/:id user\r\nroute GET /users/:id/posts/*rest posts\r\nroute POST /users/:id/posts newpost\r\nroute GET /users/me me\r\nroute DELETE /users/:id deluser\r\nroute GET /static/*path static\r\nroute PUT /users/:id/profile putprofile\r\n---\r\nGET /users/5 HTTP/1.1\r\nHost: x\r\n\r\nGET /users/5/ HTTP/1.1\r\n\r\nPOST /users/5/posts HTTP/1.1\r\nContent-Length: 4\r\n\r\nab\r\n",
+  "stdout": "200 user id=5\n301 Location: /users/5\n200 newpost id=5\n",
+  "target": false
+ },
+ {
+  "name": "blank-lines-between",
+  "stdin": "route GET / home\nroute GET /users/:id user\nroute GET /users/:id/posts/*rest posts\nroute POST /users/:id/posts newpost\nroute GET /users/me me\nroute DELETE /users/:id deluser\nroute GET /static/*path static\nroute PUT /users/:id/profile putprofile\n---\n\n\nGET / HTTP/1.1\n\n\n\n\nGET /users/2 HTTP/1.1\n\n\n",
+  "stdout": "200 home\n200 user id=2\n",
+  "target": false
+ },
+ {
+  "name": "no-trailing-blank",
+  "stdin": "route GET / home\nroute GET /users/:id user\nroute GET /users/:id/posts/*rest posts\nroute POST /users/:id/posts newpost\nroute GET /users/me me\nroute DELETE /users/:id deluser\nroute GET /static/*path static\nroute PUT /users/:id/profile putprofile\n---\nGET /users/4 HTTP/1.1\nHost: z",
+  "stdout": "200 user id=4\n",
+  "target": false
+ },
+ {
+  "name": "no-requests",
+  "stdin": "route GET / home\nroute GET /users/:id user\nroute GET /users/:id/posts/*rest posts\nroute POST /users/:id/posts newpost\nroute GET /users/me me\nroute DELETE /users/:id deluser\nroute GET /static/*path static\nroute PUT /users/:id/profile putprofile\n---\n",
+  "stdout": "",
+  "target": false
+ },
+ {
+  "name": "duplicate-routes",
+  "stdin": "route GET /a/:id one\n\nroute GET /a/:name two\n# comment\nroute POST /a/:x three\nroute GET /a/b four\nroute GET /a/b five\nroute GET /*all six\nroute GET /*rest seven\nroute GET / root\nroute GET / root2\nroute PUT /a/:x no\n---\nGET /a/b HTTP/1.1\n\nGET /a/7 HTTP/1.1\n\nGET /q/r HTTP/1.1\n\nGET / HTTP/1.1\n\nPUT /a/1 HTTP/1.1\n\nDELETE /a/1 HTTP/1.1\n\n",
+  "stdout": "error: duplicate route 3\nerror: duplicate route 7\nerror: duplicate route 9\nerror: duplicate route 11\n200 four\n200 one id=7\n200 six all=q/r\n200 root\n200 no x=1\n405 Allow: GET, HEAD, POST, PUT\n",
+  "target": false
+ },
+ {
+  "name": "duplicate-param-names-multi",
+  "stdin": "route GET /u/:a/x/:b first\nroute GET /u/:c/x/:d second\nroute GET /u/:a/y/*z third\nroute GET /u/:a/y/*w fourth\nroute POST /u/:a/x/:b ok\n---\nGET /u/1/x/2 HTTP/1.1\n\nPOST /u/3/x/4 HTTP/1.1\n\nGET /u/1/y/p/q HTTP/1.1\n\n",
+  "stdout": "error: duplicate route 2\nerror: duplicate route 4\n200 first a=1 b=2\n200 ok a=3 b=4\n200 third a=1 z=p/q\n",
+  "target": false
+ },
+ {
+  "name": "param-order-multi",
+  "stdin": "route GET /:a/:b/:c abc\nroute GET /:a/static/*tail tail\nroute GET /k/:v/*r kv\n---\nGET /1/2/3 HTTP/1.1\n\nGET /1/static/x/y%2Fz HTTP/1.1\n\nGET /k/v/w HTTP/1.1\n\nGET /k/static/w HTTP/1.1\n\nGET /1/2 HTTP/1.1\n\nGET /1/2/3/4 HTTP/1.1\n\n",
+  "stdout": "200 abc a=1 b=2 c=3\n200 tail a=1 tail=x/y/z\n200 kv v=v r=w\n200 kv v=static r=w\n404\n404\n",
+  "target": false
+ },
+ {
+  "name": "root-wildcard",
+  "stdin": "route GET /*all everything\nroute GET /api/ping ping\n---\nGET /api/ping HTTP/1.1\n\nGET /api/pong HTTP/1.1\n\nGET /x HTTP/1.1\n\nGET / HTTP/1.1\n\nPOST /x HTTP/1.1\n\n",
+  "stdout": "200 ping\n200 everything all=api/pong\n200 everything all=x\n404\n405 Allow: GET, HEAD\n",
+  "target": false
+ },
+ {
+  "name": "case-sensitive-and-methods",
+  "stdin": "route GET /Users u\nroute POST /Users pu\n---\nGET /users HTTP/1.1\n\nGET /Users HTTP/1.1\n\nPOST /Users HTTP/1.1\n\nPUT /Users HTTP/1.1\n\nOPTIONS /Users HTTP/1.1\n\n",
+  "stdout": "404\n200 u\n200 pu\n405 Allow: GET, HEAD, POST\n405 Allow: GET, HEAD, POST\n",
+  "target": false
+ },
+ {
+  "name": "table-spacing",
+  "stdin": "  route   GET    /sp/:id    handler_x  \n\nroute POST /sp/:id h2\n---\nGET /sp/1 HTTP/1.1\n\n",
+  "stdout": "200 handler_x id=1\n",
+  "target": false
+ },
+ {
+  "name": "many-mixed",
+  "stdin": "route GET / home\nroute GET /users/:id user\nroute GET /users/:id/posts/*rest posts\nroute POST /users/:id/posts newpost\nroute GET /users/me me\nroute DELETE /users/:id deluser\nroute GET /static/*path static\nroute PUT /users/:id/profile putprofile\n---\nGET /users/1/posts/1%2F1 HTTP/1.1\n\nGET /users/2/posts/2%2F2 HTTP/1.1\n\nGET /users/3/posts/3%2F3 HTTP/1.1\n\nGET /users/4/posts/4%2F4 HTTP/1.1\n\nGET /users/5/posts/5%2F5 HTTP/1.1\n\nTRACE /users/1 HTTP/1.1\n\nGET /users/1/ HTTP/1.1\n\nGET /static/a/../../users/me HTTP/1.1\n\n",
+  "stdout": "200 posts id=1 rest=1/1\n200 posts id=2 rest=2/2\n200 posts id=3 rest=3/3\n200 posts id=4 rest=4/4\n200 posts id=5 rest=5/5\n405 Allow: DELETE, GET, HEAD\n301 Location: /users/1\n301 Location: /users/me\n",
+  "target": false
+ }
+]

@@ -1,0 +1,404 @@
+[
+ {
+  "name": "overwrite-del-scan",
+  "stdin": "put k v1\nput k v2\nput j w\ndel k\ndel zz\nget k\nscan\nlogsize\ncrash 9999\nscan\n",
+  "stdout": "ok\nok\nok\nok\nok\nk not found\nj=w\nlogsize 68\nrecovered keys=1 size=68\nj=w\n",
+  "target": false
+ },
+ {
+  "name": "scan-prefix-order",
+  "stdin": "put ab 1\nput a 2\nput abc 3\nput b 4\nput B 5\nput a~ 6\nscan\nscan a\nscan ab\nscan abc\nscan abcd\nscan zz\nscan B\n",
+  "stdout": "ok\nok\nok\nok\nok\nok\nB=5\na=2\nab=1\nabc=3\na~=6\nb=4\na=2\nab=1\nabc=3\na~=6\nab=1\nabc=3\nabc=3\n(none)\n(none)\nB=5\n",
+  "target": false
+ },
+ {
+  "name": "errors",
+  "stdin": "frob\nput a\nput a b c\ndel\nget\nget a b\nbegin x\ncommit\nabort\ncheckpoint x\nlogsize 1\ncrash\ncrash x\ncrash -1\ncrash 1234567890\ncorrupt 0\nscan a b\nPUT a b\nbegin\nbegin\ncheckpoint\ncommit\ncommit\n",
+  "stdout": "error: unknown command\nerror: bad arguments\nerror: bad arguments\nerror: bad arguments\nerror: bad arguments\nerror: bad arguments\nerror: bad arguments\nerror: no active transaction\nerror: no active transaction\nerror: bad arguments\nerror: bad arguments\nerror: bad arguments\nerror: bad arguments\nerror: bad arguments\nerror: bad arguments\nerror: offset out of range\nerror: bad arguments\nerror: unknown command\nok\nerror: transaction already active\nerror: transaction active\nok\nerror: no active transaction\n",
+  "target": false
+ },
+ {
+  "name": "blank-lines-spaces",
+  "stdin": "\n   \n  put   a    1  \nget   a\n   \nscan  \n",
+  "stdout": "ok\na=1\na=1\n",
+  "target": false
+ },
+ {
+  "name": "txn-commit",
+  "stdin": "put a 1\nbegin\nput a 2\nput b 3\nget a\nscan\ndel a\nget a\ncommit\nget a\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\na=2\na=2\nb=3\nok\na not found\nok\na not found\nb=3\nlogsize 65\n",
+  "target": false
+ },
+ {
+  "name": "txn-abort",
+  "stdin": "put a 1\nbegin\nput a 2\nput b 3\ndel a\nabort\nget a\nget b\nscan\nlogsize\ncrash 10000\nscan\n",
+  "stdout": "ok\nok\nok\nok\nok\nok\na=1\nb not found\na=1\nlogsize 65\nrecovered keys=1 size=65\na=1\n",
+  "target": false
+ },
+ {
+  "name": "txn-empty-and-sequence",
+  "stdin": "begin\ncommit\nbegin\nabort\nbegin\nput q 1\ncommit\nlogsize\ncrash 100\nget q\n",
+  "stdout": "ok\nok\nok\nok\nok\nok\nok\nlogsize 45\nrecovered keys=1 size=45\nq=1\n",
+  "target": false
+ },
+ {
+  "name": "torn-plain-0",
+  "stdin": "put a 1\nput b 2\ndel a\ncrash 0\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nrecovered keys=0 size=0\n(none)\nlogsize 0\n",
+  "target": false
+ },
+ {
+  "name": "torn-plain-1",
+  "stdin": "put a 1\nput b 2\ndel a\ncrash 1\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nrecovered keys=0 size=0\n(none)\nlogsize 0\n",
+  "target": false
+ },
+ {
+  "name": "torn-plain-4",
+  "stdin": "put a 1\nput b 2\ndel a\ncrash 4\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nrecovered keys=0 size=0\n(none)\nlogsize 0\n",
+  "target": false
+ },
+ {
+  "name": "torn-plain-5",
+  "stdin": "put a 1\nput b 2\ndel a\ncrash 5\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nrecovered keys=0 size=0\n(none)\nlogsize 0\n",
+  "target": false
+ },
+ {
+  "name": "torn-plain-9",
+  "stdin": "put a 1\nput b 2\ndel a\ncrash 9\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nrecovered keys=0 size=0\n(none)\nlogsize 0\n",
+  "target": false
+ },
+ {
+  "name": "torn-plain-10",
+  "stdin": "put a 1\nput b 2\ndel a\ncrash 10\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nrecovered keys=0 size=0\n(none)\nlogsize 0\n",
+  "target": false
+ },
+ {
+  "name": "torn-plain-11",
+  "stdin": "put a 1\nput b 2\ndel a\ncrash 11\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nrecovered keys=0 size=0\n(none)\nlogsize 0\n",
+  "target": false
+ },
+ {
+  "name": "torn-plain-14",
+  "stdin": "put a 1\nput b 2\ndel a\ncrash 14\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nrecovered keys=0 size=0\n(none)\nlogsize 0\n",
+  "target": false
+ },
+ {
+  "name": "torn-plain-15",
+  "stdin": "put a 1\nput b 2\ndel a\ncrash 15\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nrecovered keys=1 size=15\na=1\nlogsize 15\n",
+  "target": false
+ },
+ {
+  "name": "torn-plain-16",
+  "stdin": "put a 1\nput b 2\ndel a\ncrash 16\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nrecovered keys=1 size=15\na=1\nlogsize 15\n",
+  "target": false
+ },
+ {
+  "name": "torn-plain-29",
+  "stdin": "put a 1\nput b 2\ndel a\ncrash 29\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nrecovered keys=1 size=15\na=1\nlogsize 15\n",
+  "target": false
+ },
+ {
+  "name": "torn-plain-30",
+  "stdin": "put a 1\nput b 2\ndel a\ncrash 30\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nrecovered keys=2 size=30\na=1\nb=2\nlogsize 30\n",
+  "target": false
+ },
+ {
+  "name": "torn-plain-31",
+  "stdin": "put a 1\nput b 2\ndel a\ncrash 31\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nrecovered keys=2 size=30\na=1\nb=2\nlogsize 30\n",
+  "target": false
+ },
+ {
+  "name": "torn-plain-34",
+  "stdin": "put a 1\nput b 2\ndel a\ncrash 34\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nrecovered keys=2 size=30\na=1\nb=2\nlogsize 30\n",
+  "target": false
+ },
+ {
+  "name": "torn-plain-35",
+  "stdin": "put a 1\nput b 2\ndel a\ncrash 35\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nrecovered keys=2 size=30\na=1\nb=2\nlogsize 30\n",
+  "target": false
+ },
+ {
+  "name": "torn-plain-39",
+  "stdin": "put a 1\nput b 2\ndel a\ncrash 39\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nrecovered keys=2 size=30\na=1\nb=2\nlogsize 30\n",
+  "target": false
+ },
+ {
+  "name": "torn-plain-40",
+  "stdin": "put a 1\nput b 2\ndel a\ncrash 40\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nrecovered keys=1 size=40\nb=2\nlogsize 40\n",
+  "target": false
+ },
+ {
+  "name": "torn-plain-41",
+  "stdin": "put a 1\nput b 2\ndel a\ncrash 41\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nrecovered keys=1 size=40\nb=2\nlogsize 40\n",
+  "target": false
+ },
+ {
+  "name": "torn-txn-0",
+  "stdin": "begin\nput a 1\nput b 2\ncommit\nput c 3\ncrash 0\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nok\nrecovered keys=0 size=0\n(none)\nlogsize 0\n",
+  "target": false
+ },
+ {
+  "name": "torn-txn-4",
+  "stdin": "begin\nput a 1\nput b 2\ncommit\nput c 3\ncrash 4\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nok\nrecovered keys=0 size=0\n(none)\nlogsize 0\n",
+  "target": false
+ },
+ {
+  "name": "torn-txn-5",
+  "stdin": "begin\nput a 1\nput b 2\ncommit\nput c 3\ncrash 5\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nok\nrecovered keys=0 size=0\n(none)\nlogsize 0\n",
+  "target": false
+ },
+ {
+  "name": "torn-txn-6",
+  "stdin": "begin\nput a 1\nput b 2\ncommit\nput c 3\ncrash 6\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nok\nrecovered keys=0 size=0\n(none)\nlogsize 0\n",
+  "target": false
+ },
+ {
+  "name": "torn-txn-19",
+  "stdin": "begin\nput a 1\nput b 2\ncommit\nput c 3\ncrash 19\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nok\nrecovered keys=0 size=0\n(none)\nlogsize 0\n",
+  "target": false
+ },
+ {
+  "name": "torn-txn-20",
+  "stdin": "begin\nput a 1\nput b 2\ncommit\nput c 3\ncrash 20\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nok\nrecovered keys=0 size=0\n(none)\nlogsize 0\n",
+  "target": false
+ },
+ {
+  "name": "torn-txn-34",
+  "stdin": "begin\nput a 1\nput b 2\ncommit\nput c 3\ncrash 34\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nok\nrecovered keys=0 size=0\n(none)\nlogsize 0\n",
+  "target": false
+ },
+ {
+  "name": "torn-txn-35",
+  "stdin": "begin\nput a 1\nput b 2\ncommit\nput c 3\ncrash 35\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nok\nrecovered keys=0 size=0\n(none)\nlogsize 0\n",
+  "target": false
+ },
+ {
+  "name": "torn-txn-39",
+  "stdin": "begin\nput a 1\nput b 2\ncommit\nput c 3\ncrash 39\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nok\nrecovered keys=0 size=0\n(none)\nlogsize 0\n",
+  "target": false
+ },
+ {
+  "name": "torn-txn-40",
+  "stdin": "begin\nput a 1\nput b 2\ncommit\nput c 3\ncrash 40\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nok\nrecovered keys=2 size=40\na=1\nb=2\nlogsize 40\n",
+  "target": false
+ },
+ {
+  "name": "torn-txn-41",
+  "stdin": "begin\nput a 1\nput b 2\ncommit\nput c 3\ncrash 41\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nok\nrecovered keys=2 size=40\na=1\nb=2\nlogsize 40\n",
+  "target": false
+ },
+ {
+  "name": "torn-txn-54",
+  "stdin": "begin\nput a 1\nput b 2\ncommit\nput c 3\ncrash 54\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nok\nrecovered keys=2 size=40\na=1\nb=2\nlogsize 40\n",
+  "target": false
+ },
+ {
+  "name": "torn-txn-55",
+  "stdin": "begin\nput a 1\nput b 2\ncommit\nput c 3\ncrash 55\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nok\nrecovered keys=3 size=55\na=1\nb=2\nc=3\nlogsize 55\n",
+  "target": false
+ },
+ {
+  "name": "torn-then-append",
+  "stdin": "begin\nput a 1\nput b 2\ncommit\nput c 3\ncrash 54\nput d 4\nlogsize\ncrash 10000\nscan\n",
+  "stdout": "ok\nok\nok\nok\nok\nrecovered keys=2 size=40\nok\nlogsize 55\nrecovered keys=3 size=55\na=1\nb=2\nd=4\n",
+  "target": false
+ },
+ {
+  "name": "torn-open-txn-then-append",
+  "stdin": "put a 1\nbegin\nput b 2\ncrash 30\nput c 3\nlogsize\nscan\ncrash 100\nscan\n",
+  "stdout": "ok\nok\nok\nrecovered keys=1 size=15\nok\nlogsize 30\na=1\nc=3\nrecovered keys=2 size=30\na=1\nc=3\n",
+  "target": false
+ },
+ {
+  "name": "corrupt-committed-0",
+  "stdin": "put a 1\nput b 2\nput c 3\ncorrupt 0\ncrash 1000\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nrecovered keys=0 size=0\n(none)\nlogsize 0\n",
+  "target": false
+ },
+ {
+  "name": "corrupt-committed-1",
+  "stdin": "put a 1\nput b 2\nput c 3\ncorrupt 1\ncrash 1000\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nrecovered keys=0 size=0\n(none)\nlogsize 0\n",
+  "target": false
+ },
+ {
+  "name": "corrupt-committed-5",
+  "stdin": "put a 1\nput b 2\nput c 3\ncorrupt 5\ncrash 1000\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nrecovered keys=0 size=0\n(none)\nlogsize 0\n",
+  "target": false
+ },
+ {
+  "name": "corrupt-committed-9",
+  "stdin": "put a 1\nput b 2\nput c 3\ncorrupt 9\ncrash 1000\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nrecovered keys=0 size=0\n(none)\nlogsize 0\n",
+  "target": false
+ },
+ {
+  "name": "corrupt-committed-10",
+  "stdin": "put a 1\nput b 2\nput c 3\ncorrupt 10\ncrash 1000\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nrecovered keys=0 size=0\n(none)\nlogsize 0\n",
+  "target": false
+ },
+ {
+  "name": "corrupt-committed-14",
+  "stdin": "put a 1\nput b 2\nput c 3\ncorrupt 14\ncrash 1000\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nrecovered keys=0 size=0\n(none)\nlogsize 0\n",
+  "target": false
+ },
+ {
+  "name": "corrupt-committed-15",
+  "stdin": "put a 1\nput b 2\nput c 3\ncorrupt 15\ncrash 1000\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nrecovered keys=1 size=15\na=1\nlogsize 15\n",
+  "target": false
+ },
+ {
+  "name": "corrupt-committed-20",
+  "stdin": "put a 1\nput b 2\nput c 3\ncorrupt 20\ncrash 1000\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nrecovered keys=1 size=15\na=1\nlogsize 15\n",
+  "target": false
+ },
+ {
+  "name": "corrupt-committed-29",
+  "stdin": "put a 1\nput b 2\nput c 3\ncorrupt 29\ncrash 1000\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nrecovered keys=1 size=15\na=1\nlogsize 15\n",
+  "target": false
+ },
+ {
+  "name": "corrupt-uncommitted-txn",
+  "stdin": "put a 1\nbegin\nput b 2\nput c 3\ncorrupt 25\ncommit\ncrash 1000\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nok\nok\nrecovered keys=1 size=15\na=1\nlogsize 15\n",
+  "target": false
+ },
+ {
+  "name": "corrupt-inside-committed-txn",
+  "stdin": "put z 0\nbegin\nput b 2\nput c 3\ncommit\nput d 4\ncorrupt 25\ncrash 1000\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nok\nok\nok\nrecovered keys=1 size=15\nz=0\nlogsize 15\n",
+  "target": false
+ },
+ {
+  "name": "corrupt-commit-record",
+  "stdin": "begin\nput b 2\ncommit\nput d 4\ncorrupt 20\ncrash 100\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nok\nrecovered keys=0 size=0\n(none)\nlogsize 0\n",
+  "target": false
+ },
+ {
+  "name": "corrupt-crc-byte-last",
+  "stdin": "put a 1\nput b 2\ncorrupt 29\ncrash 100\nscan\n",
+  "stdout": "ok\nok\nok\nrecovered keys=1 size=15\na=1\n",
+  "target": false
+ },
+ {
+  "name": "corrupt-range-and-memory",
+  "stdin": "put a 1\ncorrupt 14\ncorrupt 15\ncorrupt 99999999\nget a\nscan\n",
+  "stdout": "ok\nok\nerror: offset out of range\nerror: offset out of range\na=1\na=1\n",
+  "target": false
+ },
+ {
+  "name": "corrupt-twice-restores",
+  "stdin": "put a 1\nput b 2\ncorrupt 3\ncorrupt 3\ncrash 100\nscan\n",
+  "stdout": "ok\nok\nok\nok\nrecovered keys=2 size=30\na=1\nb=2\n",
+  "target": false
+ },
+ {
+  "name": "corrupt-length-field-huge",
+  "stdin": "put a 1\nput b 2\ncorrupt 1\ncrash 100\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nrecovered keys=0 size=0\n(none)\nlogsize 0\n",
+  "target": false
+ },
+ {
+  "name": "corrupt-del-record",
+  "stdin": "put a 1\ndel a\nput b 2\ncorrupt 12\ncrash 100\nscan\n",
+  "stdout": "ok\nok\nok\nok\nrecovered keys=0 size=0\n(none)\n",
+  "target": false
+ },
+ {
+  "name": "corrupt-then-checkpoint-repairs",
+  "stdin": "put a 1\nput b 2\ncorrupt 3\ncheckpoint\ncrash 1000\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nrecovered keys=2 size=40\na=1\nb=2\nlogsize 40\n",
+  "target": false
+ },
+ {
+  "name": "checkpoint-basic",
+  "stdin": "put b 2\nput a 1\nput a 3\ndel b\nput c 4\ncheckpoint\nlogsize\ncrash 1000\nscan\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nok\nok\nlogsize 40\nrecovered keys=2 size=40\na=3\nc=4\nlogsize 40\n",
+  "target": false
+ },
+ {
+  "name": "checkpoint-empty",
+  "stdin": "put a 1\ndel a\ncheckpoint\nlogsize\ncrash 5\nscan\n",
+  "stdout": "ok\nok\nok\nlogsize 0\nrecovered keys=0 size=0\n(none)\n",
+  "target": false
+ },
+ {
+  "name": "checkpoint-then-crash-torn",
+  "stdin": "put a 1\nput b 2\ncheckpoint\nlogsize\ncrash 39\nscan\nlogsize\ncrash 0\nscan\n",
+  "stdout": "ok\nok\nok\nlogsize 40\nrecovered keys=0 size=0\n(none)\nlogsize 0\nrecovered keys=0 size=0\n(none)\n",
+  "target": false
+ },
+ {
+  "name": "checkpoint-in-txn-error",
+  "stdin": "put a 1\nbegin\nput b 2\ncheckpoint\ncommit\ncheckpoint\nlogsize\n",
+  "stdout": "ok\nok\nok\nerror: transaction active\nok\nok\nlogsize 40\n",
+  "target": false
+ },
+ {
+  "name": "checkpoint-then-writes",
+  "stdin": "put a 1\ncheckpoint\nput b 2\nbegin\ndel a\ncommit\ncrash 1000\nscan\nlogsize\ncheckpoint\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nok\nok\nrecovered keys=1 size=60\nb=2\nlogsize 60\nok\nlogsize 25\n",
+  "target": false
+ },
+ {
+  "name": "long-values",
+  "stdin": "put key vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv\nput kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk x\nlogsize\ncrash 1000\nget key\nscan kk\ncheckpoint\nlogsize\n",
+  "stdout": "ok\nok\nlogsize 530\nrecovered keys=2 size=530\nkey=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv\nkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk=x\nok\nlogsize 540\n",
+  "target": false
+ },
+ {
+  "name": "crash-in-txn-discards-view",
+  "stdin": "put a 1\nbegin\nput a 2\ndel a\ncrash 1000\nget a\nbegin\ncommit\nlogsize\n",
+  "stdout": "ok\nok\nok\nok\nrecovered keys=1 size=15\na=1\nok\nok\nlogsize 25\n",
+  "target": false
+ },
+ {
+  "name": "txn-reads-own-writes-after-del",
+  "stdin": "put a 1\nbegin\ndel a\nget a\nput a 9\nget a\nscan a\nabort\nget a\n",
+  "stdout": "ok\nok\nok\na not found\nok\na=9\na=9\nok\na=1\n",
+  "target": false
+ },
+ {
+  "name": "binary-order-bytes",
+  "stdin": "put a 1\nput a! 2\nput a0 3\nput a  4\nput a~ 5\nscan a\nscan a!\n",
+  "stdout": "ok\nok\nok\nok\nok\na=4\na!=2\na0=3\na~=5\na!=2\n",
+  "target": false
+ }
+]

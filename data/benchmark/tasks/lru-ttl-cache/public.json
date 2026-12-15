@@ -1,0 +1,20 @@
+[
+ {
+  "name": "smoke-basic",
+  "stdin": "set a 1 0\nset b 2 0\nget a\nget c\ndump\nstats\n",
+  "stdout": "OK\nOK\nVALUE 1\nMISS\na=1 ttl=-\nb=2 ttl=-\nhits=1 misses=1 evictions=0 expirations=0 entries=2 bytes=4\n",
+  "target": false
+ },
+ {
+  "name": "smoke-expiry",
+  "stdin": "set a 1 5\ntick 5\nget a\nstats\n",
+  "stdout": "OK\nOK\nMISS\nhits=0 misses=1 evictions=0 expirations=1 entries=0 bytes=0\n",
+  "target": false
+ },
+ {
+  "name": "issue-overwrite-ttl",
+  "stdin": "set session abc 5\ntick 3\nset session xyz 100\ntick 4\nstats\nget session\ndump\n",
+  "stdout": "OK\nOK\nOK\nOK\nhits=0 misses=0 evictions=0 expirations=0 entries=1 bytes=10\nVALUE xyz\nsession=xyz ttl=96\n",
+  "target": true
+ }
+]

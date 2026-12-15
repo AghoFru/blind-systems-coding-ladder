@@ -1,0 +1,20 @@
+[
+ {
+  "name": "smoke-basic",
+  "stdin": "route GET / home\nroute GET /users/:id user\nroute GET /users/:id/posts/*rest posts\nroute POST /users/:id/posts newpost\nroute GET /users/me me\nroute DELETE /users/:id deluser\nroute GET /static/*path static\nroute PUT /users/:id/profile putprofile\n---\nGET / HTTP/1.1\nHost: x\n\nGET /users/42 HTTP/1.1\n\nGET /nothing HTTP/1.1\n\n",
+  "stdout": "200 home\n200 user id=42\n404\n",
+  "target": false
+ },
+ {
+  "name": "smoke-405-301",
+  "stdin": "route GET / home\nroute GET /users/:id user\nroute GET /users/:id/posts/*rest posts\nroute POST /users/:id/posts newpost\nroute GET /users/me me\nroute DELETE /users/:id deluser\nroute GET /static/*path static\nroute PUT /users/:id/profile putprofile\n---\nPATCH /users/7 HTTP/1.1\n\nGET /users//7/ HTTP/1.1\n\n",
+  "stdout": "405 Allow: DELETE, GET, HEAD\n301 Location: /users/7\n",
+  "target": false
+ },
+ {
+  "name": "smoke-body",
+  "stdin": "route GET / home\nroute GET /users/:id user\nroute GET /users/:id/posts/*rest posts\nroute POST /users/:id/posts newpost\nroute GET /users/me me\nroute DELETE /users/:id deluser\nroute GET /static/*path static\nroute PUT /users/:id/profile putprofile\n---\nPOST /users/1/posts HTTP/1.1\nContent-Length: 5\n\nhelloGET /users/me HTTP/1.1\n\n",
+  "stdout": "200 newpost id=1\n200 me\n",
+  "target": false
+ }
+]

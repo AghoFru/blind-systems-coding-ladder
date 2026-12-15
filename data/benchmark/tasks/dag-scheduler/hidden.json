@@ -1,0 +1,206 @@
+[
+ {
+  "name": "same-time-finish-lock",
+  "stdin": "workers 2\nresource gpu 1\njob a dur=3 prio=1 res=gpu:1\njob b dur=3 prio=1\njob c dur=2 prio=5 after=b res=gpu:1\njob l dur=4 prio=0 res=gpu:1\nrun\n",
+  "stdout": "timeline:\nt=0 start a w1\nt=0 start b w2\nt=3 finish a w1\nt=3 finish b w2\nt=3 start c w1\nt=5 finish c w1\nt=5 start l w1\nt=9 finish l w1\nmakespan: 9\nutilization:\nw1: 100%\nw2: 33%\nroots: a,b,l\nleaves: a,c,l\nresources:\ngpu: 1/1\nwaits:\na: 0\nb: 0\nc: 0\nl: 5\nslack:\na: 2\nb: 0\nc: 0\nl: 1\ncritical path: b -> c (length 5)\n",
+  "target": true
+ },
+ {
+  "name": "three-finish-same-time",
+  "stdin": "workers 3\nresource lock 1\njob p dur=4 prio=0 res=lock:1\njob q dur=4 prio=0\njob r dur=4 prio=0\njob low1 dur=2 prio=1 res=lock:1\njob low2 dur=2 prio=2 res=lock:1\njob hi dur=3 prio=9 after=r res=lock:1\nrun\n",
+  "stdout": "timeline:\nt=0 start low2 w1\nt=0 start q w2\nt=0 start r w3\nt=2 finish low2 w1\nt=2 start low1 w1\nt=4 finish low1 w1\nt=4 finish q w2\nt=4 finish r w3\nt=4 start hi w1\nt=7 finish hi w1\nt=7 start p w1\nt=11 finish p w1\nmakespan: 11\nutilization:\nw1: 100%\nw2: 36%\nw3: 36%\nroots: p,q,r,low1,low2\nleaves: p,q,low1,low2,hi\nresources:\nlock: 1/1\nwaits:\np: 7\nq: 0\nr: 0\nlow1: 2\nlow2: 0\nhi: 0\nslack:\np: 3\nq: 3\nr: 0\nlow1: 5\nlow2: 5\nhi: 0\ncritical path: r -> hi (length 7)\n",
+  "target": true
+ },
+ {
+  "name": "licenses-two-units",
+  "stdin": "workers 4\nresource lic 2\njob a dur=5 prio=3 res=lic:2\njob b dur=5 prio=3\njob c dur=5 prio=3\njob d dur=2 prio=1 res=lic:1\njob e dur=2 prio=1 res=lic:1\njob f dur=6 prio=8 after=b res=lic:2\njob g dur=1 prio=4 after=c\nrun\n",
+  "stdout": "timeline:\nt=0 start a w1\nt=0 start b w2\nt=0 start c w3\nt=5 finish a w1\nt=5 finish b w2\nt=5 finish c w3\nt=5 start f w1\nt=5 start g w2\nt=6 finish g w2\nt=11 finish f w1\nt=11 start d w1\nt=11 start e w2\nt=13 finish d w1\nt=13 finish e w2\nmakespan: 13\nutilization:\nw1: 100%\nw2: 62%\nw3: 38%\nw4: 0%\nroots: a,b,c,d,e\nleaves: a,d,e,f,g\nresources:\nlic: 2/2\nwaits:\na: 0\nb: 0\nc: 0\nd: 11\ne: 11\nf: 0\ng: 0\nslack:\na: 6\nb: 0\nc: 5\nd: 9\ne: 9\nf: 0\ng: 5\ncritical path: b -> f (length 11)\n",
+  "target": true
+ },
+ {
+  "name": "two-resources",
+  "stdin": "workers 3\nresource cpu 2\nresource io 1\njob a dur=3 prio=0 res=io:1\njob b dur=3 prio=0 res=cpu:1\njob c dur=3 prio=0\njob x dur=2 prio=1 res=io:1\njob y dur=2 prio=1 res=cpu:2\njob z dur=5 prio=6 after=b,c res=io:1,cpu:2\nrun\n",
+  "stdout": "timeline:\nt=0 start x w1\nt=0 start y w2\nt=0 start c w3\nt=2 finish x w1\nt=2 finish y w2\nt=2 start a w1\nt=2 start b w2\nt=3 finish c w3\nt=5 finish a w1\nt=5 finish b w2\nt=5 start z w1\nt=10 finish z w1\nmakespan: 10\nutilization:\nw1: 100%\nw2: 50%\nw3: 30%\nroots: a,b,c,x,y\nleaves: a,x,y,z\nresources:\ncpu: 2/2\nio: 1/1\nwaits:\na: 2\nb: 2\nc: 0\nx: 0\ny: 0\nz: 0\nslack:\na: 5\nb: 0\nc: 0\nx: 6\ny: 6\nz: 0\ncritical path: b -> z (length 8)\n",
+  "target": true
+ },
+ {
+  "name": "random-batch-a",
+  "stdin": "workers 3\nresource r0 2\nresource r1 3\njob j00 dur=4 prio=1 res=r0:2\njob j01 dur=2 prio=3 res=r0:1\njob j02 dur=4 prio=3\njob j03 dur=4 prio=0 after=j01,j02 res=r0:1\njob j04 dur=2 prio=4 res=r0:2,r1:3\njob j05 dur=2 prio=5 after=j00 res=r0:1\njob j06 dur=2 prio=6 after=j00,j02,j03 res=r1:1\njob j07 dur=2 prio=2 after=j03 res=r0:2\njob j08 dur=2 prio=5 after=j00,j02,j03 res=r1:2\njob j09 dur=4 prio=6 after=j00\njob j10 dur=2 prio=4 after=j00,j01,j03 res=r0:2,r1:3\njob j11 dur=2 prio=5 after=j04\njob j12 dur=2 prio=1 after=j02,j03,j11 res=r0:1,r1:1\njob j13 dur=4 prio=4 after=j01,j04,j08\nrun\n",
+  "stdout": "timeline:\nt=0 start j04 w1\nt=0 start j02 w2\nt=2 finish j04 w1\nt=2 start j11 w1\nt=2 start j01 w3\nt=4 finish j01 w3\nt=4 finish j02 w2\nt=4 finish j11 w1\nt=4 start j00 w1\nt=8 finish j00 w1\nt=8 start j09 w1\nt=8 start j05 w2\nt=8 start j03 w3\nt=10 finish j05 w2\nt=12 finish j03 w3\nt=12 finish j09 w1\nt=12 start j06 w1\nt=12 start j08 w2\nt=12 start j07 w3\nt=14 finish j06 w1\nt=14 finish j07 w3\nt=14 finish j08 w2\nt=14 start j10 w1\nt=14 start j13 w2\nt=16 finish j10 w1\nt=16 start j12 w1\nt=18 finish j12 w1\nt=18 finish j13 w2\nmakespan: 18\nutilization:\nw1: 100%\nw2: 67%\nw3: 44%\nroots: j00,j01,j02,j04\nleaves: j05,j06,j07,j09,j10,j12,j13\nresources:\nr0: 2/2\nr1: 3/3\nwaits:\nj00: 4\nj01: 2\nj02: 0\nj03: 4\nj04: 0\nj05: 0\nj06: 0\nj07: 0\nj08: 0\nj09: 0\nj10: 2\nj11: 0\nj12: 4\nj13: 0\nslack:\nj00: 4\nj01: 2\nj02: 0\nj03: 0\nj04: 8\nj05: 8\nj06: 4\nj07: 4\nj08: 0\nj09: 6\nj10: 4\nj11: 8\nj12: 4\nj13: 0\ncritical path: j02 -> j03 -> j08 -> j13 (length 14)\n",
+  "target": true
+ },
+ {
+  "name": "random-batch-b",
+  "stdin": "workers 3\nresource r0 3\nresource r1 3\njob j00 dur=3 prio=1 res=r0:2,r1:3\njob j01 dur=4 prio=1\njob j02 dur=2 prio=2 after=j00 res=r1:1\njob j03 dur=4 prio=6 after=j00 res=r1:1\njob j04 dur=4 prio=3 res=r0:2\njob j05 dur=4 prio=1 res=r1:3\njob j06 dur=2 prio=6 after=j04 res=r1:2\njob j07 dur=4 prio=1 res=r0:2,r1:1\njob j08 dur=2 prio=3 after=j04,j06 res=r0:2\njob j09 dur=4 prio=4 res=r0:1\njob j10 dur=3 prio=4 after=j05,j09 res=r1:2\njob j11 dur=4 prio=2 after=j03 res=r1:2\njob j12 dur=2 prio=1 after=j09 res=r0:1\nrun\n",
+  "stdout": "timeline:\nt=0 start j09 w1\nt=0 start j04 w2\nt=0 start j01 w3\nt=4 finish j01 w3\nt=4 finish j04 w2\nt=4 finish j09 w1\nt=4 start j06 w1\nt=4 start j07 w2\nt=4 start j12 w3\nt=6 finish j06 w1\nt=6 finish j12 w3\nt=8 finish j07 w2\nt=8 start j08 w1\nt=8 start j05 w2\nt=10 finish j08 w1\nt=12 finish j05 w2\nt=12 start j10 w1\nt=15 finish j10 w1\nt=15 start j00 w1\nt=18 finish j00 w1\nt=18 start j03 w1\nt=18 start j02 w2\nt=20 finish j02 w2\nt=22 finish j03 w1\nt=22 start j11 w1\nt=26 finish j11 w1\nmakespan: 26\nutilization:\nw1: 85%\nw2: 54%\nw3: 23%\nroots: j00,j01,j04,j05,j07,j09\nleaves: j01,j02,j07,j08,j10,j11,j12\nresources:\nr0: 3/3\nr1: 3/3\nwaits:\nj00: 15\nj01: 0\nj02: 0\nj03: 0\nj04: 0\nj05: 8\nj06: 0\nj07: 4\nj08: 2\nj09: 0\nj10: 0\nj11: 0\nj12: 0\nslack:\nj00: 0\nj01: 7\nj02: 6\nj03: 0\nj04: 3\nj05: 4\nj06: 3\nj07: 7\nj08: 3\nj09: 4\nj10: 4\nj11: 0\nj12: 5\ncritical path: j00 -> j03 -> j11 (length 11)\n",
+  "target": true
+ },
+ {
+  "name": "random-batch-c",
+  "stdin": "workers 3\nresource r0 3\nresource r1 3\njob j00 dur=2 prio=5 res=r0:1\njob j01 dur=2 prio=1 res=r0:1\njob j02 dur=4 prio=0 after=j00,j01\njob j03 dur=3 prio=6 after=j00 res=r0:2\njob j04 dur=4 prio=4\njob j05 dur=3 prio=5 res=r0:3\njob j06 dur=3 prio=2 after=j00,j03 res=r0:3,r1:1\njob j07 dur=4 prio=3 after=j05 res=r0:2\njob j08 dur=3 prio=1 after=j00,j01,j05\njob j09 dur=2 prio=2 after=j07\njob j10 dur=4 prio=6 after=j05 res=r0:1\njob j11 dur=2 prio=3 after=j00,j09\njob j12 dur=2 prio=2 after=j06,j07\njob j13 dur=2 prio=2 after=j05,j06\nrun\n",
+  "stdout": "timeline:\nt=0 start j00 w1\nt=0 start j04 w2\nt=0 start j01 w3\nt=2 finish j00 w1\nt=2 finish j01 w3\nt=2 start j03 w1\nt=2 start j02 w3\nt=4 finish j04 w2\nt=5 finish j03 w1\nt=5 start j05 w1\nt=6 finish j02 w3\nt=8 finish j05 w1\nt=8 start j10 w1\nt=8 start j07 w2\nt=8 start j08 w3\nt=11 finish j08 w3\nt=12 finish j07 w2\nt=12 finish j10 w1\nt=12 start j06 w1\nt=12 start j09 w2\nt=14 finish j09 w2\nt=14 start j11 w2\nt=15 finish j06 w1\nt=15 start j12 w1\nt=15 start j13 w3\nt=16 finish j11 w2\nt=17 finish j12 w1\nt=17 finish j13 w3\nmakespan: 17\nutilization:\nw1: 100%\nw2: 71%\nw3: 65%\nroots: j00,j01,j04,j05\nleaves: j02,j04,j08,j10,j11,j12,j13\nresources:\nr0: 3/3\nr1: 1/3\nwaits:\nj00: 0\nj01: 0\nj02: 0\nj03: 0\nj04: 0\nj05: 5\nj06: 7\nj07: 0\nj08: 0\nj09: 0\nj10: 0\nj11: 0\nj12: 0\nj13: 0\nslack:\nj00: 1\nj01: 5\nj02: 5\nj03: 1\nj04: 7\nj05: 0\nj06: 1\nj07: 0\nj08: 5\nj09: 0\nj10: 4\nj11: 0\nj12: 1\nj13: 1\ncritical path: j05 -> j07 -> j09 -> j11 (length 11)\n",
+  "target": true
+ },
+ {
+  "name": "random-batch-d",
+  "stdin": "workers 4\nresource r0 2\nresource r1 3\njob j00 dur=4 prio=0 res=r1:3\njob j01 dur=4 prio=4 res=r1:1\njob j02 dur=3 prio=3\njob j03 dur=4 prio=2 after=j00 res=r1:3\njob j04 dur=2 prio=1 after=j00,j02 res=r1:2\njob j05 dur=2 prio=6 after=j04\njob j06 dur=3 prio=1 after=j03,j04 res=r0:1,r1:3\njob j07 dur=2 prio=5 after=j03\njob j08 dur=4 prio=6 after=j07 res=r0:1\nrun\n",
+  "stdout": "timeline:\nt=0 start j01 w1\nt=0 start j02 w2\nt=3 finish j02 w2\nt=4 finish j01 w1\nt=4 start j00 w1\nt=8 finish j00 w1\nt=8 start j03 w1\nt=12 finish j03 w1\nt=12 start j07 w1\nt=12 start j04 w2\nt=14 finish j04 w2\nt=14 finish j07 w1\nt=14 start j05 w1\nt=14 start j08 w2\nt=14 start j06 w3\nt=16 finish j05 w1\nt=17 finish j06 w3\nt=18 finish j08 w2\nmakespan: 18\nutilization:\nw1: 89%\nw2: 50%\nw3: 17%\nw4: 0%\nroots: j00,j01,j02\nleaves: j01,j05,j06,j08\nresources:\nr0: 2/2\nr1: 3/3\nwaits:\nj00: 4\nj01: 0\nj02: 0\nj03: 0\nj04: 4\nj05: 0\nj06: 0\nj07: 0\nj08: 0\nslack:\nj00: 0\nj01: 10\nj02: 6\nj03: 0\nj04: 5\nj05: 6\nj06: 3\nj07: 0\nj08: 0\ncritical path: j00 -> j03 -> j07 -> j08 (length 14)\n",
+  "target": true
+ },
+ {
+  "name": "cycle-three",
+  "stdin": "workers 2\njob a dur=1 after=c\njob b dur=1 after=a\njob c dur=1 after=b\nrun\n",
+  "stdout": "error: cycle: a -> c -> b -> a\n",
+  "target": false
+ },
+ {
+  "name": "cycle-canonical-rotation",
+  "stdin": "workers 2\njob zeta dur=1 after=mid\njob mid dur=1 after=alpha\njob alpha dur=1 after=zeta\njob free dur=2\nrun\n",
+  "stdout": "error: cycle: alpha -> zeta -> mid -> alpha\n",
+  "target": false
+ },
+ {
+  "name": "cycle-self-loop",
+  "stdin": "workers 1\njob ok dur=1\njob loop dur=2 after=ok,loop\nrun\n",
+  "stdout": "error: cycle: loop -> loop\n",
+  "target": false
+ },
+ {
+  "name": "cycle-two-found-first-by-name",
+  "stdin": "workers 2\njob k dur=1 after=l\njob l dur=1 after=k\njob b dur=1 after=c\njob c dur=1 after=d\njob d dur=1 after=b\nrun\n",
+  "stdout": "error: cycle: b -> c -> d -> b\n",
+  "target": false
+ },
+ {
+  "name": "cycle-behind-acyclic-prefix",
+  "stdin": "workers 2\njob root dur=1\njob m dur=1 after=root,n\njob n dur=1 after=o\njob o dur=1 after=m\nrun\n",
+  "stdout": "error: cycle: m -> n -> o -> m\n",
+  "target": false
+ },
+ {
+  "name": "unknown-dependency",
+  "stdin": "workers 2\njob a dur=1\njob b dur=1 after=a,ghost\njob c dur=1 after=phantom\nrun\n",
+  "stdout": "error: job 'b' depends on unknown job 'ghost'\n",
+  "target": false
+ },
+ {
+  "name": "duplicate-job",
+  "stdin": "workers 2\njob a dur=1\njob b dur=2\njob a dur=3\nrun\n",
+  "stdout": "error: duplicate job 'a'\n",
+  "target": false
+ },
+ {
+  "name": "unknown-resource",
+  "stdin": "workers 2\nresource cpu 2\njob a dur=1 res=gpu:1\nrun\n",
+  "stdout": "error: job 'a' uses unknown resource 'gpu'\n",
+  "target": false
+ },
+ {
+  "name": "over-capacity",
+  "stdin": "workers 2\nresource cpu 2\njob a dur=1 res=cpu:1,cpu:2\nrun\n",
+  "stdout": "error: job 'a' needs 3 of 'cpu' but capacity is 2\n",
+  "target": false
+ },
+ {
+  "name": "parse-bad-duration",
+  "stdin": "workers 2\njob a dur=0\nrun\n",
+  "stdout": "error: line 2: bad duration '0'\n",
+  "target": false
+ },
+ {
+  "name": "parse-unknown-directive",
+  "stdin": "workers 2\ntask a dur=1\nrun\n",
+  "stdout": "error: line 2: unknown directive 'task'\n",
+  "target": false
+ },
+ {
+  "name": "parse-missing-run",
+  "stdin": "workers 2\njob a dur=1\n",
+  "stdout": "error: missing run\n",
+  "target": false
+ },
+ {
+  "name": "critical-path-tie",
+  "stdin": "workers 4\njob a dur=3\njob b dur=4\njob c dur=2 after=a\njob d dur=2 after=b\njob e dur=1 after=c,d\nrun\n",
+  "stdout": "timeline:\nt=0 start a w1\nt=0 start b w2\nt=3 finish a w1\nt=3 start c w1\nt=4 finish b w2\nt=4 start d w2\nt=5 finish c w1\nt=6 finish d w2\nt=6 start e w1\nt=7 finish e w1\nmakespan: 7\nutilization:\nw1: 86%\nw2: 86%\nw3: 0%\nw4: 0%\nroots: a,b\nleaves: e\nresources:\nwaits:\na: 0\nb: 0\nc: 0\nd: 0\ne: 0\nslack:\na: 1\nb: 0\nc: 1\nd: 0\ne: 0\ncritical path: b -> d -> e (length 7)\n",
+  "target": false
+ },
+ {
+  "name": "critical-long-chain",
+  "stdin": "workers 1\njob s dur=2 prio=1\njob t dur=7 after=s\njob u dur=1 after=s\njob v dur=4 after=t,u\njob w dur=9\nrun\n",
+  "stdout": "timeline:\nt=0 start s w1\nt=2 finish s w1\nt=2 start t w1\nt=9 finish t w1\nt=9 start u w1\nt=10 finish u w1\nt=10 start v w1\nt=14 finish v w1\nt=14 start w w1\nt=23 finish w w1\nmakespan: 23\nutilization:\nw1: 100%\nroots: s,w\nleaves: v,w\nresources:\nwaits:\ns: 0\nt: 0\nu: 7\nv: 0\nw: 14\nslack:\ns: 0\nt: 0\nu: 6\nv: 0\nw: 4\ncritical path: s -> t -> v (length 13)\n",
+  "target": false
+ },
+ {
+  "name": "utilization-rounding",
+  "stdin": "workers 3\njob a dur=1\njob b dur=2\njob c dur=4\njob d dur=3 after=c\njob e dur=1 after=a\nrun\n",
+  "stdout": "timeline:\nt=0 start a w1\nt=0 start b w2\nt=0 start c w3\nt=1 finish a w1\nt=1 start e w1\nt=2 finish b w2\nt=2 finish e w1\nt=4 finish c w3\nt=4 start d w1\nt=7 finish d w1\nmakespan: 7\nutilization:\nw1: 71%\nw2: 29%\nw3: 57%\nroots: a,b,c\nleaves: b,d,e\nresources:\nwaits:\na: 0\nb: 0\nc: 0\nd: 0\ne: 0\nslack:\na: 5\nb: 5\nc: 0\nd: 0\ne: 5\ncritical path: c -> d (length 7)\n",
+  "target": false
+ },
+ {
+  "name": "utilization-half-up",
+  "stdin": "workers 2\njob a dur=8\njob b dur=1\njob c dur=3 after=b\nrun\n",
+  "stdout": "timeline:\nt=0 start a w1\nt=0 start b w2\nt=1 finish b w2\nt=1 start c w2\nt=4 finish c w2\nt=8 finish a w1\nmakespan: 8\nutilization:\nw1: 100%\nw2: 50%\nroots: a,b\nleaves: a,c\nresources:\nwaits:\na: 0\nb: 0\nc: 0\nslack:\na: 0\nb: 4\nc: 4\ncritical path: a (length 8)\n",
+  "target": false
+ },
+ {
+  "name": "backfill-skips-blocked",
+  "stdin": "workers 2\nresource disk 1\njob hog dur=6 prio=1 res=disk:1\njob need dur=2 prio=9 res=disk:1\njob small dur=3 prio=0\njob tiny dur=1 prio=0 after=small\nrun\n",
+  "stdout": "timeline:\nt=0 start need w1\nt=0 start small w2\nt=2 finish need w1\nt=2 start hog w1\nt=3 finish small w2\nt=3 start tiny w2\nt=4 finish tiny w2\nt=8 finish hog w1\nmakespan: 8\nutilization:\nw1: 100%\nw2: 50%\nroots: hog,need,small\nleaves: hog,need,tiny\nresources:\ndisk: 1/1\nwaits:\nhog: 2\nneed: 0\nsmall: 0\ntiny: 0\nslack:\nhog: 0\nneed: 4\nsmall: 2\ntiny: 2\ncritical path: hog (length 6)\n",
+  "target": false
+ },
+ {
+  "name": "priority-ties-by-name",
+  "stdin": "workers 1\njob delta dur=1 prio=2\njob alpha dur=1 prio=2\njob charlie dur=1 prio=2\njob bravo dur=1 prio=3\nrun\n",
+  "stdout": "timeline:\nt=0 start bravo w1\nt=1 finish bravo w1\nt=1 start alpha w1\nt=2 finish alpha w1\nt=2 start charlie w1\nt=3 finish charlie w1\nt=3 start delta w1\nt=4 finish delta w1\nmakespan: 4\nutilization:\nw1: 100%\nroots: delta,alpha,charlie,bravo\nleaves: delta,alpha,charlie,bravo\nresources:\nwaits:\ndelta: 3\nalpha: 1\ncharlie: 2\nbravo: 0\nslack:\ndelta: 0\nalpha: 0\ncharlie: 0\nbravo: 0\ncritical path: alpha (length 1)\n",
+  "target": false
+ },
+ {
+  "name": "comments-and-blank-lines",
+  "stdin": "# header\n\nworkers 2   # two\nresource net 2\njob fetch dur=3 prio=1 res=net:2   # needs both\njob parse dur=2 after=fetch\n\njob idx dur=2 after=fetch res=net:1\nrun\njob ignored dur=1\n",
+  "stdout": "timeline:\nt=0 start fetch w1\nt=3 finish fetch w1\nt=3 start idx w1\nt=3 start parse w2\nt=5 finish idx w1\nt=5 finish parse w2\nmakespan: 5\nutilization:\nw1: 100%\nw2: 40%\nroots: fetch\nleaves: parse,idx\nresources:\nnet: 2/2\nwaits:\nfetch: 0\nparse: 0\nidx: 0\nslack:\nfetch: 0\nparse: 0\nidx: 0\ncritical path: fetch -> idx (length 5)\n",
+  "target": false
+ },
+ {
+  "name": "empty-job-list",
+  "stdin": "workers 3\nrun\n",
+  "stdout": "timeline:\nmakespan: 0\nutilization:\nw1: 0%\nw2: 0%\nw3: 0%\nroots: \nleaves: \nresources:\nwaits:\nslack:\ncritical path: (none) (length 0)\n",
+  "target": false
+ },
+ {
+  "name": "negative-priority",
+  "stdin": "workers 1\njob a dur=2 prio=-3\njob b dur=2 prio=-1\njob c dur=2\nrun\n",
+  "stdout": "timeline:\nt=0 start c w1\nt=2 finish c w1\nt=2 start b w1\nt=4 finish b w1\nt=4 start a w1\nt=6 finish a w1\nmakespan: 6\nutilization:\nw1: 100%\nroots: a,b,c\nleaves: a,b,c\nresources:\nwaits:\na: 4\nb: 2\nc: 0\nslack:\na: 0\nb: 0\nc: 0\ncritical path: a (length 2)\n",
+  "target": false
+ },
+ {
+  "name": "dup-after-entries",
+  "stdin": "workers 2\njob a dur=2\njob b dur=3 after=a,a\njob c dur=1 after=a\nrun\n",
+  "stdout": "timeline:\nt=0 start a w1\nt=2 finish a w1\nt=2 start b w1\nt=2 start c w2\nt=3 finish c w2\nt=5 finish b w1\nmakespan: 5\nutilization:\nw1: 100%\nw2: 20%\nroots: a\nleaves: b,c\nresources:\nwaits:\na: 0\nb: 0\nc: 0\nslack:\na: 0\nb: 0\nc: 2\ncritical path: a -> b (length 5)\n",
+  "target": false
+ },
+ {
+  "name": "wide-fanout-sequential-finish",
+  "stdin": "workers 3\njob root dur=1\njob m1 dur=2 after=root\njob m2 dur=3 after=root\njob m3 dur=4 after=root\njob sink dur=1 after=m1,m2,m3\nrun\n",
+  "stdout": "timeline:\nt=0 start root w1\nt=1 finish root w1\nt=1 start m1 w1\nt=1 start m2 w2\nt=1 start m3 w3\nt=3 finish m1 w1\nt=4 finish m2 w2\nt=5 finish m3 w3\nt=5 start sink w1\nt=6 finish sink w1\nmakespan: 6\nutilization:\nw1: 67%\nw2: 50%\nw3: 67%\nroots: root\nleaves: sink\nresources:\nwaits:\nroot: 0\nm1: 0\nm2: 0\nm3: 0\nsink: 0\nslack:\nroot: 0\nm1: 2\nm2: 1\nm3: 0\nsink: 0\ncritical path: root -> m3 -> sink (length 6)\n",
+  "target": false
+ },
+ {
+  "name": "random-staggered-21",
+  "stdin": "workers 2\nresource r0 2\njob j00 dur=2 prio=6\njob j01 dur=3 prio=4\njob j02 dur=2 prio=5 res=r0:1\njob j03 dur=2 prio=2\njob j04 dur=2 prio=5\njob j05 dur=4 prio=2 after=j03\njob j06 dur=2 prio=6 after=j04,j05 res=r0:1\njob j07 dur=3 prio=6 res=r0:2\nrun\n",
+  "stdout": "timeline:\nt=0 start j00 w1\nt=0 start j07 w2\nt=2 finish j00 w1\nt=2 start j04 w1\nt=3 finish j07 w2\nt=3 start j02 w2\nt=4 finish j04 w1\nt=4 start j01 w1\nt=5 finish j02 w2\nt=5 start j03 w2\nt=7 finish j01 w1\nt=7 finish j03 w2\nt=7 start j05 w1\nt=11 finish j05 w1\nt=11 start j06 w1\nt=13 finish j06 w1\nmakespan: 13\nutilization:\nw1: 100%\nw2: 54%\nroots: j00,j01,j02,j03,j04,j07\nleaves: j00,j01,j02,j06,j07\nresources:\nr0: 2/2\nwaits:\nj00: 0\nj01: 4\nj02: 3\nj03: 5\nj04: 2\nj05: 0\nj06: 0\nj07: 0\nslack:\nj00: 6\nj01: 5\nj02: 6\nj03: 0\nj04: 4\nj05: 0\nj06: 0\nj07: 5\ncritical path: j03 -> j05 -> j06 (length 8)\n",
+  "target": false
+ },
+ {
+  "name": "random-staggered-22",
+  "stdin": "workers 2\nresource r0 1\njob j00 dur=3 prio=0\njob j01 dur=4 prio=6 after=j00 res=r0:1\njob j02 dur=4 prio=2 after=j00 res=r0:1\njob j03 dur=3 prio=0 res=r0:1\njob j04 dur=3 prio=4 after=j02 res=r0:1\njob j05 dur=2 prio=4 after=j02 res=r0:1\njob j06 dur=4 prio=5 after=j01 res=r0:1\njob j07 dur=2 prio=4 after=j02,j03,j04 res=r0:1\njob j08 dur=3 prio=5 after=j01 res=r0:1\njob j09 dur=3 prio=5 res=r0:1\nrun\n",
+  "stdout": "timeline:\nt=0 start j09 w1\nt=0 start j00 w2\nt=3 finish j00 w2\nt=3 finish j09 w1\nt=3 start j01 w1\nt=7 finish j01 w1\nt=7 start j06 w1\nt=11 finish j06 w1\nt=11 start j08 w1\nt=14 finish j08 w1\nt=14 start j02 w1\nt=18 finish j02 w1\nt=18 start j04 w1\nt=21 finish j04 w1\nt=21 start j05 w1\nt=23 finish j05 w1\nt=23 start j03 w1\nt=26 finish j03 w1\nt=26 start j07 w1\nt=28 finish j07 w1\nmakespan: 28\nutilization:\nw1: 100%\nw2: 11%\nroots: j00,j03,j09\nleaves: j05,j06,j07,j08,j09\nresources:\nr0: 1/1\nwaits:\nj00: 0\nj01: 0\nj02: 11\nj03: 23\nj04: 0\nj05: 3\nj06: 0\nj07: 0\nj08: 4\nj09: 0\nslack:\nj00: 0\nj01: 1\nj02: 0\nj03: 7\nj04: 0\nj05: 3\nj06: 1\nj07: 0\nj08: 2\nj09: 9\ncritical path: j00 -> j02 -> j04 -> j07 (length 12)\n",
+  "target": false
+ },
+ {
+  "name": "random-staggered-23",
+  "stdin": "workers 3\nresource r0 1\njob j00 dur=3 prio=3 res=r0:1\njob j01 dur=2 prio=2 after=j00 res=r0:1\njob j02 dur=2 prio=0\njob j03 dur=4 prio=2 after=j01\njob j04 dur=2 prio=5 after=j01,j03 res=r0:1\njob j05 dur=2 prio=5 res=r0:1\njob j06 dur=4 prio=0 after=j01 res=r0:1\njob j07 dur=3 prio=6 after=j00 res=r0:1\njob j08 dur=4 prio=0 after=j01\njob j09 dur=2 prio=4 after=j00,j02,j04\njob j10 dur=3 prio=1 after=j01,j02,j05 res=r0:1\njob j11 dur=4 prio=0 after=j03,j04,j05\nrun\n",
+  "stdout": "timeline:\nt=0 start j05 w1\nt=0 start j02 w2\nt=2 finish j02 w2\nt=2 finish j05 w1\nt=2 start j00 w1\nt=5 finish j00 w1\nt=5 start j07 w1\nt=8 finish j07 w1\nt=8 start j01 w1\nt=10 finish j01 w1\nt=10 start j03 w1\nt=10 start j10 w2\nt=10 start j08 w3\nt=13 finish j10 w2\nt=13 start j06 w2\nt=14 finish j03 w1\nt=14 finish j08 w3\nt=17 finish j06 w2\nt=17 start j04 w1\nt=19 finish j04 w1\nt=19 start j09 w1\nt=19 start j11 w2\nt=21 finish j09 w1\nt=23 finish j11 w2\nmakespan: 23\nutilization:\nw1: 78%\nw2: 57%\nw3: 17%\nroots: j00,j02,j05\nleaves: j06,j07,j08,j09,j10,j11\nresources:\nr0: 1/1\nwaits:\nj00: 2\nj01: 3\nj02: 0\nj03: 0\nj04: 3\nj05: 0\nj06: 3\nj07: 0\nj08: 0\nj09: 0\nj10: 0\nj11: 0\nslack:\nj00: 0\nj01: 0\nj02: 10\nj03: 0\nj04: 0\nj05: 9\nj06: 6\nj07: 9\nj08: 6\nj09: 2\nj10: 7\nj11: 0\ncritical path: j00 -> j01 -> j03 -> j04 -> j11 (length 15)\n",
+  "target": false
+ }
+]

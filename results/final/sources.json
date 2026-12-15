@@ -1,0 +1,14 @@
+{
+ "runs": [
+  "main-codex-20261214",
+  "semver-fix-codex-20261214",
+  "qwen9b-c-20261214"
+ ],
+ "n_rows": 432,
+ "pool_models": [
+  "gpt-6-luna",
+  "gpt-6.1-sol"
+ ],
+ "bootstrap_resamples": 10000,
+ "seed": 20261214
+}

@@ -1,0 +1,20 @@
+[
+ {
+  "name": "basic-put-get",
+  "stdin": "put a 1\nput b 2\nget a\nget b\nget c\nlogsize\nscan\n",
+  "stdout": "ok\nok\na=1\nb=2\nc not found\nlogsize 30\na=1\nb=2\n",
+  "target": false
+ },
+ {
+  "name": "spec-example-crash15",
+  "stdin": "put a 1\nput b 2\nlogsize\nget a\nget c\nscan\ncrash 15\nget a\nget b\n",
+  "stdout": "ok\nok\nlogsize 30\na=1\nc not found\na=1\nb=2\nrecovered keys=1 size=15\na=1\nb not found\n",
+  "target": false
+ },
+ {
+  "name": "open-txn-dropped",
+  "stdin": "begin\nput x 1\ncrash 1000\nscan\n",
+  "stdout": "ok\nok\nrecovered keys=0 size=0\n(none)\n",
+  "target": false
+ }
+]

@@ -1,0 +1,198 @@
+\section{Introduction}
+
+Coding agents are usually evaluated with a shell. They compile, run tests, read stack traces,
+and retry. A score from such a setup mixes two abilities: writing a correct program, and
+finding the program's errors by running it. The second ability depends on the tools around
+the model, not only on the model.
+
+Systems languages make this mix sharper. A C program can compile, pass its examples, and still
+read past a buffer. Rust rejects many of these programs at compile time. Go accepts them but
+reports races at run time with \texttt{-race}. So the value of each kind of feedback should
+depend on the language: a strict checker can stand in for some execution, and a permissive
+one cannot.
+
+Prior work measures parts of this. Agents keep about 77 to 87\% of their issue-fix rate
+without execution feedback, in aggregate over Python
+repositories~\citep{ludwig2026swezero}. Compiler feedback helps Rust most in non-agentic code
+generation~\citep{nogueira2026probe}. Multilingual agent benchmarks report per-language
+resolve rates, but on tasks that differ between languages and with a fixed tool
+set~\citep{zan2025multiswebench,swebenchmultilingual}. No checked source removes feedback step
+by step on tasks matched across C, C++, Rust, and Go, with sanitizers as part of the grade.
+
+I built such a ladder. Every task has one specification and one hidden test file shared by
+four language versions. One tool server gives the agent the same file tools in three rungs:
+R0 Blind (no compiler or run output), R1 Compiler Only, and R2 Full Execution with sanitizers.
+Hidden tests run only after submission, under AddressSanitizer and UndefinedBehaviorSanitizer
+for C and C++ and the race detector for Go.
+
+The contributions are:
+\begin{enumerate}
+\item A benchmark of 12 tasks in 4 languages (48 units) across three complexity tiers, with a
+  passed oracle gate: all 48 references compile warning-free and pass every hidden case under
+  sanitizers, and every T3 starter fails every target case (Section~\ref{sec:bench}).
+\item A single-harness feedback ladder in which the three rungs differ only in two tools, with
+  no shell in any rung (Section~\ref{sec:harness}).
+\item Paired measurements for two frontier models and one open model on all 144 units each
+  (Section~\ref{sec:results}). For the frontier models, removing all execution feedback costs
+  at most a few points, and the compiler adds nothing measurable. For the open model, the
+  compiler adds 6 points and execution feedback costs 10 points, because test runs use up its
+  tool budget.
+\end{enumerate}
+
+The experiments answer five questions:
+\textbf{RQ1} How much pass rate survives without feedback (FIR = R0/R2), by language and tier?
+\textbf{RQ2} Is the compiler gain (R1$-$R0) larger than the runtime gain (R2$-$R1), and does
+this depend on language?
+\textbf{RQ3} Does Rust's checker make P(pass $\mid$ compiles) higher than in C or C++?
+\textbf{RQ4} Which failures remain at each rung?
+\textbf{RQ5} When a blind agent reviews its own first draft, does the final submission improve?
+
+\section{Related work}
+
+\paragraph{Execution feedback in repair.} Self-debugging and self-repair use run output to fix
+programs~\citep{chen2023selfdebug,olausson2023selfrepair}. Self-correction without external
+feedback often fails~\citep{huang2023cannotselfcorrect}. InterCode makes execution feedback an
+interactive environment~\citep{yang2023intercode}. FeedbackEval ranks feedback types for Python
+repair~\citep{dai2025feedbackeval}, and a replication extends it to
+Java~\citep{lalonde2026feedbackjava}. None of these matches tasks across systems languages or
+grades with sanitizers.
+
+\paragraph{Execution-free agents.} Agentless uses test execution only in patch
+selection~\citep{xia2024agentless}. SWE-RM trains a reward model that scores trajectories
+without running them~\citep{shum2025swerm}. There, ``execution-free'' describes the verifier,
+not the agent's tools. SWE-Zero to SWE-Hero is the closest source for RQ1: it trains agents
+with and without execution and reports the aggregate gap~\citep{ludwig2026swezero}. It has no
+language split and no compiler-only arm.
+
+\paragraph{Compilers and languages.} PROBE measures compiler feedback per language in
+non-agentic generation and finds the largest gain for Rust~\citep{nogueira2026probe}, which is
+the closest source for RQ2. Trellis adds compiler-guided repair to agentic
+generation~\citep{du2026trellis}. CRUST-Bench separates compiler and test repair for C-to-Rust
+translation~\citep{khatry2025crustbench}. OSS-Bench uses sanitizers on generated C
+code~\citep{jiang2025ossbench}. Kim, Eum, and Seo vary the sensors a coding agent can run
+(compiler, known-answer test, throughput benchmark, leakage test) while it implements AES,
+ARIA, and SEED in C, and a known-answer test adds nothing measurable~\citep{kim2026sensors}.
+Their tasks are block ciphers in one language, not systems tasks matched across languages.
+
+\paragraph{Multilingual agent benchmarks.} Multi-SWE-bench, SWE-bench Multilingual, and
+SWE-bench-Live report agent resolve rates on real
+issues~\citep{zan2025multiswebench,swebenchmultilingual,zhang2025swebenchlive}. Their tasks
+differ between languages, so a language effect cannot be separated from a task effect. A
+failure study of issue solving gives a manual taxonomy~\citep{liu2025issuefailures}. My
+taxonomy is deterministic and computed from build and test output.
+
+The full overlap ledger is in the project README. Aggregate FIR and per-language compiler gain
+are replications in a new setting. Per-language FIR, runtime gain, P(pass $\mid$ compiles)
+under sanitizers, the taxonomy, and blind draft transitions are new measurements.
+
+\section{Benchmark}
+\label{sec:bench}
+
+Every unit is a program that reads standard input and writes standard output. This makes the
+hidden cases identical across languages: the four versions of a task share
+\texttt{spec.md}, two or three public examples, and one hidden case file
+(Table~\ref{tab:benchmark}). Output matches when it is equal after trailing whitespace is
+removed. A case fails on any sanitizer report, race report, Rust panic, Go runtime error,
+non-zero exit, or a 10\,s timeout.
+
+\textbf{T1 standalone} tasks (expr-eval, cron-next, csv-rfc4180, semver-range) start from a
+stub. \textbf{T2 multi-module} tasks (mini-sheet, wal-kv, regex-nfa, http-router) start from a
+stub with a fixed module layout. \textbf{T3 unfamiliar-codebase} tasks (mini-sql,
+lru-ttl-cache, pack-delta, dag-scheduler) start from a working 1,000 to 1,500 line codebase
+with one seeded defect. The starter passes every non-target hidden case and fails every target
+case (8 to 10 per task). The agent sees an issue-style specification, not the location of the
+defect.
+
+\paragraph{Oracle gate.} All 48 reference solutions compile with
+\texttt{-Wall -Wextra -Werror} (C, C++) or without warnings (Rust, Go) and pass every public
+and hidden case under the hidden-test build flags. All 48 starters fail. The gate runs as a
+unit test.
+
+\paragraph{One specification correction.} After the codex run, 18 of 24 semver-range units failed
+the same hidden case, and all 12 gpt-6.1-sol units failed only that case. The specification allowed build metadata only after a full
+\texttt{MAJOR.MINOR.PATCH} version, but one hidden case expected it after a partial wildcard
+version. I changed one sentence of the specification to match the hidden case and the
+reference, and reran the 24 codex semver-range units. The analysis uses the rerun. The
+original run stays in \texttt{runs/}. With the original specification, semver-range passed
+1 of 24 units. With the corrected one, it passed 14 of 24.
+
+\section{Harness and protocol}
+\label{sec:harness}
+
+One MCP tool server gives every rung \texttt{list\_dir}, \texttt{search\_text},
+\texttt{read\_file}, \texttt{write\_file}, \texttt{edit\_file}, \texttt{git\_diff}, and
+\texttt{submit}. R1 adds \texttt{compile\_check}, which returns only compiler output. R2 adds
+\texttt{run\_public\_tests}, which builds with sanitizers, runs the public examples with their
+expected output, and runs tests the agent wrote. No rung has a shell, and a test drives the real
+server to check that R0 and R1 expose no tool that can run code. Paths cannot leave the
+workspace. Every successful write saves a snapshot of the workspace.
+
+R0 allows 25 tool calls, as the design requires. R1 and R2 allow 40, so that compiling and
+testing do not use up the budget for editing. To check that the larger budget does not explain
+a rung effect, I also grade every R1 and R2 unit on its workspace at call 25. At the cap the
+workspace is submitted as it is.
+
+\paragraph{Models.} gpt-6-luna and gpt-6.1-sol run through \texttt{codex exec} with the bench
+server as the only tool source that can touch the workspace (Appendix~\ref{app:harness}). The
+open model is Qwen3.5-9B, served with vLLM at its full 262,144-token context on one GPU with
+prefix caching, 32 sessions at a time, and driven by a small loop over the same tool server and
+prompt with thinking off. No call sets an output token limit. A model request that runs for
+more than one hour counts as hung. The unit is then dropped and run again. Each unit runs once.
+
+\paragraph{Measures.} A unit passes when it builds with the hidden-test flags and every hidden
+case passes. FIR is the R0 pass rate divided by the R2 pass rate. Compiler gain is
+R1$-$R0 and runtime gain is R2$-$R1. Intervals for rates are Wilson 95\% intervals. Intervals
+for differences and ratios come from a paired bootstrap that resamples the 12 tasks 10,000
+times and keeps all units of a task together. Each failed unit gets one label, in this order:
+\texttt{incomplete\_submission} (no change, or no submit), \texttt{compile\_error},
+\texttt{wrong\_localization} (T3, no file of the reference fix edited),
+\texttt{sanitizer\_memory\_or\_race}, and \texttt{logic\_edge\_case}. For RQ5, the first
+complete R0 draft is the last write of the agent's first run of consecutive writes, before
+it reads or searches again.
+
+\section{Results}
+\label{sec:results}
+
+\input{sections/results}
+
+\section{Limitations}
+
+\textbf{Ceiling and floor.} gpt-6.1-sol passes 47 to 48 of 48 units in every rung, so its data
+cannot show a feedback effect. T3 is near the ceiling for both codex models. Qwen3.5-9B is at
+the floor on T1 and T2, with 0 of 16 units in every rung. The benchmark separates models more than it separates rungs.
+
+\textbf{Size.} Each cell holds one run of 4 tasks. The bootstrap resamples only 12 tasks, so
+the intervals on per-language differences are wide.
+
+\textbf{Platform.} All grading ran on macOS arm64, where AddressSanitizer runs without
+LeakSanitizer. Leaks are not graded.
+
+\textbf{Construction.} Claude subagents wrote the tasks, references, and hidden tests. The
+oracle gate checks that they agree with each other, not that they cover every edge case.
+One specification sentence contradicted a hidden case and was corrected after the first run.
+Several C and C++ units exceed the planned file counts when headers are counted.
+
+\textbf{Harness.} The codex client still exposed its patch tool, contained by the read-only
+sandbox. The event logs of all 312 codex sessions contain only bench tool calls and messages.
+Codex ran at reasoning effort ``medium''. The open model ran with thinking off.
+
+\textbf{Open model.} I first served Qwen3.6-35B-A3B. On one GB10 GPU it generated about 80
+tokens per second across 31 parallel sessions, too slow for 144 agent sessions, so I replaced
+it with Qwen3.5-9B before any unit finished. Qwen3.5-9B generated about 90 to 270 tokens per
+second across 32 sessions, and a unit took about an hour. Its server restarted twice, once at
+its configured lifetime and once when I paused the run. The units cut off at those points were
+run again from the start. Qwen3.8-27B, the strongest Qwen model with published agentic-coding
+results that fits this hardware, was prepared but not run: on the AMD GPU its FP8 kernels
+compiled at run time and did not answer a short request within ten minutes, and a GB10 run would
+have added many GPU hours.
+
+\section{Conclusion}
+
+Removing execution feedback costs frontier coding agents little on matched systems tasks.
+gpt-6.1-sol passes 47 of 48 units with no compiler or run output, and the pooled codex FIR is
+0.96 (CI 0.91 to 1.01). Compiler access turns blind compile errors into compiled programs but
+not into correct ones, in Rust as much as in C and C++. A 9B open model shows the other side:
+the compiler helps it by 6 points, while test execution costs it 10 points because it uses up
+the tool budget. Whether feedback helps depends less on the language than on whether the agent
+can still finish when the feedback is there. A harder benchmark, repeated runs, and stronger
+open models are the next steps to separate the rungs for frontier models.

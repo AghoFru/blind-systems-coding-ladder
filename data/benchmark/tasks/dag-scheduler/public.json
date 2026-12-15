@@ -1,0 +1,20 @@
+[
+ {
+  "name": "smoke-pipeline",
+  "stdin": "# tiny pipeline\nworkers 2\njob compile dur=4 prio=2\njob lint dur=2 prio=1\njob test dur=5 prio=3 after=compile\njob package dur=3 after=test,lint\nrun\n",
+  "stdout": "timeline:\nt=0 start compile w1\nt=0 start lint w2\nt=2 finish lint w2\nt=4 finish compile w1\nt=4 start test w1\nt=9 finish test w1\nt=9 start package w1\nt=12 finish package w1\nmakespan: 12\nutilization:\nw1: 100%\nw2: 17%\nroots: compile,lint\nleaves: package\nresources:\nwaits:\ncompile: 0\nlint: 0\ntest: 0\npackage: 0\nslack:\ncompile: 0\nlint: 7\ntest: 0\npackage: 0\ncritical path: compile -> test -> package (length 12)\n",
+  "target": false
+ },
+ {
+  "name": "smoke-single-worker",
+  "stdin": "workers 1\nresource db 1\njob x dur=2 res=db:1\njob y dur=3 prio=2 res=db:1\njob z dur=1 after=x,y\nrun\n",
+  "stdout": "timeline:\nt=0 start y w1\nt=3 finish y w1\nt=3 start x w1\nt=5 finish x w1\nt=5 start z w1\nt=6 finish z w1\nmakespan: 6\nutilization:\nw1: 100%\nroots: x,y\nleaves: z\nresources:\ndb: 1/1\nwaits:\nx: 3\ny: 0\nz: 0\nslack:\nx: 1\ny: 0\nz: 0\ncritical path: y -> z (length 4)\n",
+  "target": false
+ },
+ {
+  "name": "issue-repro",
+  "stdin": "workers 2\nresource gpu 1\njob a dur=3 prio=1 res=gpu:1\njob b dur=3 prio=1\njob c dur=2 prio=5 after=b res=gpu:1\njob l dur=4 prio=0 res=gpu:1\nrun\n",
+  "stdout": "timeline:\nt=0 start a w1\nt=0 start b w2\nt=3 finish a w1\nt=3 finish b w2\nt=3 start c w1\nt=5 finish c w1\nt=5 start l w1\nt=9 finish l w1\nmakespan: 9\nutilization:\nw1: 100%\nw2: 33%\nroots: a,b,l\nleaves: a,c,l\nresources:\ngpu: 1/1\nwaits:\na: 0\nb: 0\nc: 0\nl: 5\nslack:\na: 2\nb: 0\nc: 0\nl: 1\ncritical path: b -> c (length 5)\n",
+  "target": true
+ }
+]

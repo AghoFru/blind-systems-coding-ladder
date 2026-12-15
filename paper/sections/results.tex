@@ -1,0 +1,175 @@
+Table~\ref{tab:pass} gives pass rates per model, language, and rung, and
+Figure~\ref{fig:heatmap} splits them by tier. All 312 codex sessions (288 units and the 24
+semver-range reruns) finished. None was dropped by a rate limit or cut by a length limit.
+
+\begin{table}[t]
+\centering
+\caption{Hidden-test pass rate (passed units / units) per model, language, and rung, with Wilson
+95\% intervals for the all-language row. A pass requires a sanitizer-clean build and every hidden
+case.}
+\label{tab:pass}
+\begin{adjustbox}{max width=\linewidth}
+\input{generated/tab_pass}
+\end{adjustbox}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_heatmap.pdf}
+\caption{Pass rate by language, tier, and rung (left) and FIR = R0/R2 (right), one row per model.
+Each cell holds 4 tasks. ``n/a'' marks an FIR whose R2 rate is zero.}
+\label{fig:heatmap}
+\end{figure}
+
+\subsection{RQ1: Blind agents keep most of their pass rate}
+
+gpt-6.1-sol passes 47 of 48 units blind and 48 of 48 in R1 and R2. Its FIR is 0.98 (paired
+bootstrap 95\% CI 0.94 to 1.00). The one blind failure is a Go T2 unit. gpt-6-luna passes
+33 of 48 blind, 31 in R1, and 35 in R2, for an FIR of 0.94 (CI 0.84 to 1.05). Pooled over the two
+codex models, FIR is 0.96 (CI 0.91 to 1.01). The interval includes 1, so for these models the
+data show no loss from removing all compiler and run output.
+
+This is higher than the 77 to 87\% that \citet{ludwig2026swezero} report for execution-free
+issue fixing. The tasks here are smaller and fully specified, and each comes with two or three
+worked examples. The T3 fixes are the clearest case: pooled over both codex models, 31 or 32 of the
+32 T3 units pass in every rung, so localizing and fixing one defect in a 1,000 to 1,500 line unfamiliar
+codebase did not need execution.
+
+\subsection{RQ2: The compiler adds nothing measurable, the runtime adds little}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_gains.pdf}
+\caption{Compiler gain (R1$-$R0) and runtime gain (R2$-$R1) per language and model. Bars stack
+away from zero by sign. The diamond is the total gain R2$-$R0.}
+\label{fig:gains}
+\end{figure}
+
+Table~\ref{tab:gains} and Figure~\ref{fig:gains} give the gains. Pooled over codex models and
+languages, the compiler gain is $-0.010$ (CI $-0.052$ to $0.031$) and the runtime gain is
+$+0.042$ (CI $-0.010$ to $0.094$). Neither interval excludes zero. Per language, the largest
+point values are a runtime gain of $+0.083$ for C++ and Rust (CI 0 to 0.208 for both) and a
+compiler gain of $-0.042$ for C++ and Go. Rust is the only language with a positive compiler
+gain ($+0.042$, CI $-0.083$ to $0.167$), in the direction \citet{nogueira2026probe} report, but
+the interval is wide. C is flat: 20 of 24 units pass in every rung.
+
+\begin{table}[t]
+\centering
+\caption{Paired gains per language with bootstrap 95\% intervals (10,000 task resamples). The
+codex pool contains the two codex models. It excludes Qwen3.5-9B, a different model class.}
+\label{tab:gains}
+\begin{adjustbox}{max width=\linewidth}
+\input{generated/tab_gains}
+\end{adjustbox}
+\end{table}
+
+The turn budget does not explain the R1 and R2 results. Graded at tool call 25, the budget of
+R0, every R1 and R2 cell has the same pass rate as at submission. Ten R1 units and seven R2
+units used more than 25 calls, and in every cell the pass count at call 25 equals the final
+pass count.
+
+\subsection{RQ3: Compiling is not the same as correct, also in Rust}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\linewidth]{figures/fig_pass_given_compiles.pdf}
+\caption{P(pass $\mid$ compiles) per language and rung, both codex models pooled, with paired
+task bootstrap 95\% intervals.}
+\label{fig:pgc}
+\end{figure}
+
+The compiler removes compile errors but not failures (Table~\ref{tab:pgc},
+Figure~\ref{fig:pgc}). For gpt-6-luna, the compile rate rises from 39 of 48 units in R0 to 47 in
+R1 and 48 in R2, but the pass count goes from 33 to 31 to 35. P(pass $\mid$ compiles) falls
+from 0.85 in R0 to 0.66 in R1. The units that compile only because of the compiler are mostly
+wrong. Over all rungs and both codex models, P(pass $\mid$ compiles) is 0.84 for Rust (58 of 69,
+Wilson 0.74 to 0.91), 0.90 for C (60 of 67), 0.90 for C++ (63 of 70), and 0.85 for Go (61 of 72).
+The Rust checker does not bring compiled programs closer to correct than the C and C++
+compilers do. The hidden failures here are mostly logic errors, which no type system catches.
+
+\begin{table}[t]
+\centering
+\caption{Compile rate and P(pass $\mid$ compiles) per language and rung, both codex models
+pooled, with paired task bootstrap 95\% intervals in brackets.}
+\label{tab:pgc}
+\begin{adjustbox}{max width=\linewidth}
+\input{generated/tab_pgc}
+\end{adjustbox}
+\end{table}
+
+\subsection{RQ4: Remaining failures are logic errors}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_taxonomy.pdf}
+\caption{Failure taxonomy per language and rung. Each failed unit has one label.}
+\label{fig:taxonomy}
+\end{figure}
+
+Of 96 codex units per rung, 16 fail in R0, 17 in R1, and 13 in R2 (Figure~\ref{fig:taxonomy}).
+In R0, 6 failures are compile errors (3 in Rust, 2 in C, 1 in C++), 4 are incomplete submissions,
+and 6 are logic errors. In R1 and R2 no compile error remains, and logic errors make up 14 and 10
+of the failures. Sanitizer and race failures are rare: 2 in R1 (one C, one Go) and 2 in R2 (both C).
+No T3 failure is a wrong localization. The R0 compile errors are small slips: an undeclared
+identifier, a C syntax error, a missing field initializer under \texttt{-Werror}, an unbalanced brace, a Rust
+lifetime bound, and a multi-character Rust character literal. A compiler fixes each in one call,
+which is why R1 removes them, but in these runs the fix did not convert the unit into a pass
+often enough to raise the R1 rate.
+
+\subsection{RQ5: Blind self-review helps a little}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.75\linewidth]{figures/fig_transitions.pdf}
+\caption{R0 first complete draft versus final submission. Cells count units.}
+\label{fig:transitions}
+\end{figure}
+
+In R0 the agent cannot run its draft, but it can reread it. Of the 96 codex R0 units, 75 pass at
+both the first complete draft and the final submission, 15 fail at both, 5 change from fail to
+pass, and 1 changes from pass to fail (Figure~\ref{fig:transitions}). Compile success rises from
+85 to 87 units. Blind review is net positive by 4 units out of 20 that failed at the first draft.
+
+\subsection{Open model}
+
+Qwen3.5-9B ran all 144 units (Table~\ref{tab:pass} and Figure~\ref{fig:heatmap}). No unit was
+dropped or cut by a length limit in its final attempt. It passes 11 of 48 units blind, 14 with
+the compiler, and 9 with full execution. Every pass is a T3 fix (11, 14, and 9 of 16). It passes
+no T1 or T2 unit in any rung: writing a complete program from a stub is out of its reach here,
+while fixing one defect in an existing codebase is not. The compiler gain is $+0.063$ (paired
+bootstrap CI $-0.042$ to $0.188$) and the runtime gain is $-0.104$ (CI $-0.250$ to 0). FIR is
+1.22 (CI 0.73 to 2.00), because the model does worse with full execution than blind.
+
+The failures explain the negative runtime gain. Most failed units are incomplete: the model did
+not call \texttt{submit} in 23, 21, and 30 of 48 units in R0, R1, and R2, and it reached the call
+cap in 23, 19, and 28 of them. The taxonomy counts 24, 21, and 28 incomplete failures: in R0
+one more unit submitted with no source change, and in R2 two units without a submit call
+passed when their workspace was graded at the cap. Mean call counts are 20.2, 32.3, and 33.8. In R2 the model spends
+calls on running tests and runs out of budget before it finishes. Graded at tool call 25, R1
+passes 13 of 48 and R2 7 of 48 units, so the larger budget of R1 and R2 adds one and two passes.
+Compile errors fall from 10 in R0 to 9 in R1 and 6 in R2. Go has the most blind compile errors
+(4 of 12 units), then Rust (3 of 12). No unit fails on a sanitizer, and one T3 unit edits the
+wrong files. P(pass $\mid$ compiles) is 0.65 (11 of 17) in R0, 0.61 (14 of 23) in R1, and 0.47
+(9 of 19) in R2. Blind self-review changed little: of 48 R0 units, 37 fail at both the first draft
+and the end, 2 change from fail to pass, and 9 pass at both.
+
+The open model therefore shows the pattern that the frontier models hide behind their ceiling.
+A compiler gives a weak model a small, uncertain gain, because it removes some compile errors
+cheaply. Execution feedback hurts when the model cannot finish within its tool budget.
+
+\subsection{Cost}
+
+Table~\ref{tab:usage} gives turns, wall time, and tokens. gpt-6.1-sol uses fewer tool calls
+than gpt-6-luna in every rung (10, 9, and 12 against 12, 16, and 15 on average) and about half the
+input tokens. Qwen3.5-9B uses the most calls (20.2, 32.3, and 33.8) and about 3,200 to 3,700\,s
+of wall time per unit on one GPU shared by 32 sessions, and about 76.5M input tokens in total. gpt-6-luna reached the 25-call cap without calling \texttt{submit} in 4 R0 units, so their
+workspaces were graded as they were.
+
+\begin{table}[t]
+\centering
+\caption{Mean tool calls and wall time per unit, and total tokens per model and rung.}
+\label{tab:usage}
+\begin{adjustbox}{max width=\linewidth}
+\input{generated/tab_usage}
+\end{adjustbox}
+\end{table}

@@ -1,0 +1,134 @@
+[
+ {
+  "name": "identical-131072-roundtrip",
+  "stdin": "gen a 131072 3\nroundtrip @a @a\ndelta-to d @a @a\nops @d\napply-sum @a @d\nsum @a\n",
+  "stdout": "ok a 131072\nok delta=9\nok d 9\nheader src=131072 dst=131072\ncopy off=0 size=65536\ncopy off=65536 size=65536\nlen=131072 adler=f11dbaf5 crc=059d7a55\nlen=131072 adler=f11dbaf5 crc=059d7a55\n",
+  "target": true
+ },
+ {
+  "name": "apply-implicit-size-copy",
+  "stdin": "gen s 65536 11\napply-sum @s 80800480800480\nsum @s\n",
+  "stdout": "ok s 65536\nlen=65536 adler=d81d3ceb crc=433fff5e\nlen=65536 adler=d81d3ceb crc=433fff5e\n",
+  "target": true
+ },
+ {
+  "name": "apply-offset-implicit-size",
+  "stdin": "gen s 70000 4\napply-sum @s f0a2048080048110\nslice t @s 16 65536\nsum @t\n",
+  "stdout": "ok s 70000\nlen=65536 adler=1b7d3e26 crc=b6a357d0\nok t 65536\nlen=65536 adler=1b7d3e26 crc=b6a357d0\n",
+  "target": true
+ },
+ {
+  "name": "pack-chain-large-copy",
+  "stdin": "gen a 70000 8\ncat b @a @a\ndelta-to d1 @a @b\npack-add o1 raw @a\npack-add o2 delta o1 @d1\npack-sum o2\nsum @b\npack-verify\n",
+  "stdout": "ok a 70000\nok b 140000\nok d1 16\nok o1\nok o2\nlen=140000 adler=72593e96 crc=2bcc1540\nlen=140000 adler=72593e96 crc=2bcc1540\nok 2\n",
+  "target": true
+ },
+ {
+  "name": "pack-deep-chain-large",
+  "stdin": "gen a 70000 8\ncat b @a @a\ngen x 500 2\ncat c @b @x\ncat e @c @a\ndelta-to d1 @a @b\ndelta-to d2 @b @c\ndelta-to d3 @c @e\npack-add o1 raw @a\npack-add o2 delta o1 @d1\npack-add o3 delta o2 @d2\npack-add o4 delta o3 @d3\npack-depth o4\npack-sum o4\nsum @e\npack-verify\n",
+  "stdout": "ok a 70000\nok b 140000\nok x 500\nok c 140500\nok e 210500\nok d1 16\nok d2 518\nok d3 18\nok o1\nok o2\nok o3\nok o4\ndepth=3\nlen=210500 adler=4f5cd4be crc=8bf3546b\nlen=210500 adler=4f5cd4be crc=8bf3546b\nok 4\n",
+  "target": true
+ },
+ {
+  "name": "ops-implicit-size-listing",
+  "stdin": "ops 8080048080088080\nops f0a2048080048110\n",
+  "stdout": "header src=65536 dst=131072\ncopy off=0 size=65536\ncopy off=0 size=65536\nheader src=70000 dst=65536\ncopy off=16 size=65536\n",
+  "target": true
+ },
+ {
+  "name": "triple-65536-copies",
+  "stdin": "gen a 65536 21\ncat c @a @a @a\ndelta-to d @a @c\nops @d\nroundtrip @a @c\n",
+  "stdout": "ok a 65536\nok c 196608\nok d 9\nheader src=65536 dst=196608\ncopy off=0 size=65536\ncopy off=0 size=65536\ncopy off=0 size=65536\nok delta=9\n",
+  "target": true
+ },
+ {
+  "name": "middle-slice-65536",
+  "stdin": "gen a 70000 9\nslice m @a 1024 65536\ndelta-to d @a @m\nops @d\nroundtrip @a @m\nsum @m\n",
+  "stdout": "ok a 70000\nok m 65536\nok d 8\nheader src=70000 dst=65536\ncopy off=1024 size=65536\nok delta=8\nlen=65536 adler=3ecb8fb2 crc=5b42cbb0\n",
+  "target": true
+ },
+ {
+  "name": "pack-verify-large-delta",
+  "stdin": "gen a 140000 12\nslice m @a 0 131072\ndelta-to d @a @m\npack-add r raw @a\npack-add v delta r @d\npack-verify\npack-sum v\nsum @m\n",
+  "stdout": "ok a 140000\nok m 131072\nok d 9\nok r\nok v\nok 2\nlen=131072 adler=f2183710 crc=e3acea24\nlen=131072 adler=f2183710 crc=e3acea24\n",
+  "target": true
+ },
+ {
+  "name": "encoder-exact-small",
+  "stdin": "delta 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f78797a 101112131415161718191a1b1c1d1e1f000102030405060708090a0b0c0d0e0f21101112131415161718191a1b1c1d1e1f\ndelta 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f78797a 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f78797a\ndelta - 101112131415161718191a1b1c1d1e1f000102030405060708090a0b0c0d0e0f21101112131415161718191a1b1c1d1e1f\ndelta 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f78797a -\n",
+  "stdout": "233191101090100121911010\n23239023\n003131101112131415161718191a1b1c1d1e1f000102030405060708090a0b0c0d0e0f21101112131415161718191a1b1c1d1e1f\n2300\n",
+  "target": false
+ },
+ {
+  "name": "apply-handcrafted-ops",
+  "stdin": "apply 000102030405060708090a0b0c0d0e0f 101490100441424344\napply 000102030405060708090a0b0c0d0e0f 100881041008\napply 000102030405060708090a0b0c0d0e0f 1000\napply - 0000\nsum -\n",
+  "stdout": "000102030405060708090a0b0c0d0e0f41424344\nerror: output exceeds target size\n-\n-\nlen=0 adler=00000001 crc=00000000\n",
+  "target": false
+ },
+ {
+  "name": "apply-errors",
+  "stdin": "apply 000102030405060708090a0b0c0d0e0f 0f010141\napply 000102030405060708090a0b0c0d0e0f 10010041\napply 000102030405060708090a0b0c0d0e0f 1004910e1004\napply 000102030405060708090a0b0c0d0e0f 1001024142\napply 000102030405060708090a0b0c0d0e0f 10030341\napply 000102030405060708090a0b0c0d0e0f 10030141\napply 000102030405060708090a0b0c0d0e0f 10\napply 000102030405060708090a0b0c0d0e0f 100291\napply 000102030405060708090a0b0c0d0e0f 1004910e1004\n",
+  "stdout": "error: source size mismatch\nerror: reserved opcode\nerror: output exceeds target size\nerror: output exceeds target size\nerror: unexpected end of data\nerror: target size mismatch\nerror: truncated varint\nerror: unexpected end of data\nerror: output exceeds target size\n",
+  "target": false
+ },
+ {
+  "name": "varint-cases",
+  "stdin": "varint-enc 0\nvarint-enc 127\nvarint-enc 128\nvarint-enc 16384\nvarint-enc 4294967295\nvarint-dec 7f\nvarint-dec ff7f\nvarint-dec 808004\nvarint-dec 80\nvarint-dec -\nvarint-dec ffffffff1f\nvarint-dec ffffffffff\nvarint-enc 4294967296\nvarint-enc x\n",
+  "stdout": "00\n7f\n8001\n808001\nffffffff0f\nvalue=127 used=1\nvalue=16383 used=2\nvalue=65536 used=3\nerror: truncated varint\nerror: truncated varint\nerror: varint overflow\nerror: varint overflow\nerror: bad arguments\nerror: bad arguments\n",
+  "target": false
+ },
+ {
+  "name": "hex-and-checksum",
+  "stdin": "sum 313233343536373839\nsum -\nsum abc\nsum 0g\nsum 00FF\ngen g 20 1\nsum @g\ngen z 0 0\nsum @z\nsum @missing\nbogus\ngen q 1\ngen /bad 4 4\n",
+  "stdout": "len=9 adler=091e01de crc=cbf43926\nlen=0 adler=00000001 crc=00000000\nerror: odd hex length\nerror: invalid hex digit\nlen=2 adler=01010100 crc=6cdbfd72\nok g 20\nlen=20 adler=45c607a2 crc=85f14a7c\nok z 0\nlen=0 adler=00000001 crc=00000000\nerror: unknown buffer\nerror: unknown command\nerror: bad arguments\nerror: bad name\n",
+  "target": false
+ },
+ {
+  "name": "random-unrelated-roundtrip",
+  "stdin": "gen a 5000 31\ngen b 7000 32\nroundtrip @a @b\ndelta-to d @a @b\nops @d\napply-sum @a @d\nsum @b\n",
+  "stdout": "ok a 5000\nok b 7000\nok delta=7060\nok d 7060\nheader src=5000 dst=7000\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=127\ninsert len=15\nlen=7000 adler=0ca3618a crc=01b3ca3c\nlen=7000 adler=0ca3618a crc=01b3ca3c\n",
+  "target": false
+ },
+ {
+  "name": "offset-above-64k-roundtrip",
+  "stdin": "gen a 200000 6\nslice s @a 100000 30000\nroundtrip @a @s\ndelta-to d @a @s\nops @d\napply-sum @a @d\nsum @s\nslice u @a 150016 49984\ndelta-to e @a @u\nops @e\nroundtrip @a @u\n",
+  "stdout": "ok a 200000\nok s 30000\nok delta=12\nok d 12\nheader src=200000 dst=30000\ncopy off=100000 size=30000\nlen=30000 adler=55b87d0c crc=799d2d30\nlen=30000 adler=55b87d0c crc=799d2d30\nok u 49984\nok e 11\nheader src=200000 dst=49984\ncopy off=150016 size=49984\nok delta=11\n",
+  "target": false
+ },
+ {
+  "name": "copy-size-65535",
+  "stdin": "gen a 70000 14\nslice s @a 16 65535\ndelta-to d @a @s\nops @d\nroundtrip @a @s\nsum @s\n",
+  "stdout": "ok a 70000\nok s 65535\nok d 10\nheader src=70000 dst=65535\ncopy off=16 size=65535\nok delta=10\nlen=65535 adler=d4dbda40 crc=131a327a\n",
+  "target": false
+ },
+ {
+  "name": "insert-chunking",
+  "stdin": "gen s 300 9\ndelta-to d - @s\nops @d\nroundtrip - @s\napply-sum - @d\nsum @s\n",
+  "stdout": "ok s 300\nok d 306\nheader src=0 dst=300\ninsert len=127\ninsert len=127\ninsert len=46\nok delta=306\nlen=300 adler=97249933 crc=34326bc6\nlen=300 adler=97249933 crc=34326bc6\n",
+  "target": false
+ },
+ {
+  "name": "flip-near-identical",
+  "stdin": "gen a 40000 15\nflip f @a 20000 1\ndelta-to d @a @f\nops @d\nroundtrip @a @f\napply-sum @a @d\nsum @f\n",
+  "stdout": "ok a 40000\nok f 40000\nok d 31\nheader src=40000 dst=40000\ncopy off=0 size=20000\ninsert len=16\ncopy off=20016 size=19984\nok delta=31\nlen=40000 adler=7db0825d crc=115902c9\nlen=40000 adler=7db0825d crc=115902c9\n",
+  "target": false
+ },
+ {
+  "name": "pack-small-chain-and-errors",
+  "stdin": "pack-add a raw 54686520717569636b2062726f776e20666f78206a756d7073206f76657220746865206c617a7920646f672e2030313233343536373839616263646566\npack-add b delta a 3d401030313233343536373839616263646566902d03454e44\npack-add c delta b 403d91102d9010\npack-add d delta c 3d401030313233343536373839616263646566902d03454e44\npack-get d\npack-depth d\npack-sum c\npack-verify\npack-add a raw 00\npack-add e delta zz 3d401030313233343536373839616263646566902d03454e44\npack-add e delta b 3d401030313233343536373839616263646566902d03454e44\npack-add bad/id raw 00\npack-get nope\npack-add e\npack-add f delta a 00\npack-add g raw @none\npack-add h raw -\npack-get h\npack-verify\n",
+  "stdout": "ok a\nok b\nok c\nok d\n3031323334353637383961626364656654686520717569636b2062726f776e20666f78206a756d7073206f76657220746865206c617a7920646f672e20454e44\ndepth=3\nlen=61 adler=9df6148a crc=166b836e\nok 4\nerror: duplicate id\nerror: unknown base\nerror: base size mismatch\nerror: bad name\nerror: unknown id\nerror: bad arguments\nerror: truncated varint\nerror: unknown buffer\nok h\n-\nok 5\n",
+  "target": false
+ },
+ {
+  "name": "pack-corrupt-delta-verify",
+  "stdin": "pack-add a raw 000102030405060708090a0b0c0d0e0f\npack-add b delta a 102891001002\npack-verify\npack-get b\npack-sum a\n",
+  "stdout": "ok a\nok b\nerror: b: unexpected end of data\nerror: unexpected end of data\nlen=16 adler=02b80079 crc=cecee288\n",
+  "target": false
+ },
+ {
+  "name": "long-chain-depth-60",
+  "stdin": "gen a 32 1\npack-add c0 raw @a\ndelta-to d1 @a @a\npack-add c1 delta c0 @d1\ndelta-to d2 @a @a\npack-add c2 delta c1 @d2\ndelta-to d3 @a @a\npack-add c3 delta c2 @d3\ndelta-to d4 @a @a\npack-add c4 delta c3 @d4\ndelta-to d5 @a @a\npack-add c5 delta c4 @d5\ndelta-to d6 @a @a\npack-add c6 delta c5 @d6\ndelta-to d7 @a @a\npack-add c7 delta c6 @d7\ndelta-to d8 @a @a\npack-add c8 delta c7 @d8\ndelta-to d9 @a @a\npack-add c9 delta c8 @d9\ndelta-to d10 @a @a\npack-add c10 delta c9 @d10\ndelta-to d11 @a @a\npack-add c11 delta c10 @d11\ndelta-to d12 @a @a\npack-add c12 delta c11 @d12\ndelta-to d13 @a @a\npack-add c13 delta c12 @d13\ndelta-to d14 @a @a\npack-add c14 delta c13 @d14\ndelta-to d15 @a @a\npack-add c15 delta c14 @d15\ndelta-to d16 @a @a\npack-add c16 delta c15 @d16\ndelta-to d17 @a @a\npack-add c17 delta c16 @d17\ndelta-to d18 @a @a\npack-add c18 delta c17 @d18\ndelta-to d19 @a @a\npack-add c19 delta c18 @d19\ndelta-to d20 @a @a\npack-add c20 delta c19 @d20\ndelta-to d21 @a @a\npack-add c21 delta c20 @d21\ndelta-to d22 @a @a\npack-add c22 delta c21 @d22\ndelta-to d23 @a @a\npack-add c23 delta c22 @d23\ndelta-to d24 @a @a\npack-add c24 delta c23 @d24\ndelta-to d25 @a @a\npack-add c25 delta c24 @d25\ndelta-to d26 @a @a\npack-add c26 delta c25 @d26\ndelta-to d27 @a @a\npack-add c27 delta c26 @d27\ndelta-to d28 @a @a\npack-add c28 delta c27 @d28\ndelta-to d29 @a @a\npack-add c29 delta c28 @d29\ndelta-to d30 @a @a\npack-add c30 delta c29 @d30\ndelta-to d31 @a @a\npack-add c31 delta c30 @d31\ndelta-to d32 @a @a\npack-add c32 delta c31 @d32\ndelta-to d33 @a @a\npack-add c33 delta c32 @d33\ndelta-to d34 @a @a\npack-add c34 delta c33 @d34\ndelta-to d35 @a @a\npack-add c35 delta c34 @d35\ndelta-to d36 @a @a\npack-add c36 delta c35 @d36\ndelta-to d37 @a @a\npack-add c37 delta c36 @d37\ndelta-to d38 @a @a\npack-add c38 delta c37 @d38\ndelta-to d39 @a @a\npack-add c39 delta c38 @d39\ndelta-to d40 @a @a\npack-add c40 delta c39 @d40\ndelta-to d41 @a @a\npack-add c41 delta c40 @d41\ndelta-to d42 @a @a\npack-add c42 delta c41 @d42\ndelta-to d43 @a @a\npack-add c43 delta c42 @d43\ndelta-to d44 @a @a\npack-add c44 delta c43 @d44\ndelta-to d45 @a @a\npack-add c45 delta c44 @d45\ndelta-to d46 @a @a\npack-add c46 delta c45 @d46\ndelta-to d47 @a @a\npack-add c47 delta c46 @d47\ndelta-to d48 @a @a\npack-add c48 delta c47 @d48\ndelta-to d49 @a @a\npack-add c49 delta c48 @d49\ndelta-to d50 @a @a\npack-add c50 delta c49 @d50\ndelta-to d51 @a @a\npack-add c51 delta c50 @d51\ndelta-to d52 @a @a\npack-add c52 delta c51 @d52\ndelta-to d53 @a @a\npack-add c53 delta c52 @d53\ndelta-to d54 @a @a\npack-add c54 delta c53 @d54\ndelta-to d55 @a @a\npack-add c55 delta c54 @d55\npack-depth c49\npack-get c49\npack-depth c55\npack-get c55\npack-verify\n",
+  "stdout": "ok a 32\nok c0\nok d1 4\nok c1\nok d2 4\nok c2\nok d3 4\nok c3\nok d4 4\nok c4\nok d5 4\nok c5\nok d6 4\nok c6\nok d7 4\nok c7\nok d8 4\nok c8\nok d9 4\nok c9\nok d10 4\nok c10\nok d11 4\nok c11\nok d12 4\nok c12\nok d13 4\nok c13\nok d14 4\nok c14\nok d15 4\nok c15\nok d16 4\nok c16\nok d17 4\nok c17\nok d18 4\nok c18\nok d19 4\nok c19\nok d20 4\nok c20\nok d21 4\nok c21\nok d22 4\nok c22\nok d23 4\nok c23\nok d24 4\nok c24\nok d25 4\nok c25\nok d26 4\nok c26\nok d27 4\nok c27\nok d28 4\nok c28\nok d29 4\nok c29\nok d30 4\nok c30\nok d31 4\nok c31\nok d32 4\nok c32\nok d33 4\nok c33\nok d34 4\nok c34\nok d35 4\nok c35\nok d36 4\nok c36\nok d37 4\nok c37\nok d38 4\nok c38\nok d39 4\nok c39\nok d40 4\nok c40\nok d41 4\nok c41\nok d42 4\nok c42\nok d43 4\nok c43\nok d44 4\nok c44\nok d45 4\nok c45\nok d46 4\nok c46\nok d47 4\nok c47\nok d48 4\nok c48\nok d49 4\nok c49\nok d50 4\nok c50\nok d51 4\nok c51\nok d52 4\nok c52\nok d53 4\nok c53\nok d54 4\nok c54\nok d55 4\nok c55\ndepth=49\n2006a899175b331c712302974bf8af9599db331e3aedd3220a3a97ca8821c728\ndepth=55\nerror: chain too deep\nerror: c51: chain too deep\n",
+  "target": false
+ }
+]

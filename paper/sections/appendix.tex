@@ -1,0 +1,39 @@
+\section{Benchmark units}
+\label{app:benchmark}
+
+\begin{table}[H]
+\centering
+\caption{The 12 tasks. ``Hidden'' is the number of hidden I/O cases, shared by all four
+languages (for T3, the number of target cases that the starter fails is in parentheses). Language
+columns give non-blank, non-comment lines and source files (headers included) of the reference
+(T1, T2) or of the starter codebase the model receives (T3).}
+\label{tab:benchmark}
+\begin{adjustbox}{max width=\linewidth}
+\input{generated/tab_benchmark}
+\end{adjustbox}
+\end{table}
+
+\section{Harness and model settings}
+\label{app:harness}
+
+The tool server exposes \texttt{list\_dir}, \texttt{search\_text} (regular expression over the
+workspace), \texttt{read\_file} (optional line range), \texttt{write\_file},
+\texttt{edit\_file} (one exact unique replacement), \texttt{git\_diff} (against the starter), and
+\texttt{submit} in every rung. R1 adds \texttt{compile\_check}. R2 adds \texttt{compile\_check}
+and \texttt{run\_public\_tests}. Every tool call, including a failed one, counts as one turn.
+At the cap the workspace is submitted as it is.
+
+The codex arm runs \texttt{codex exec} (codex-cli 0.177.3) with an isolated configuration
+directory, the read-only sandbox, and reasoning effort ``medium''. Repository instructions are
+off (\texttt{project\_doc\_max\_bytes=0}), and the shell, exec, browser, computer-use, image,
+plugin, and sub-agent features disabled. A capability probe confirmed that the model could not
+run a command, read a path outside the workspace, or list \texttt{/tmp}. In all codex sessions
+the event logs contain only bench tool calls and messages.
+
+The Qwen arm serves Qwen3.5-9B (revision c2022362) in bfloat16 with vLLM 0.19 on one GB10 GPU,
+at the full context of 262,144 tokens, with prefix caching, 32 sessions at a time, the
+\texttt{qwen3\_coder} tool parser, and thinking disabled. The sampling settings are
+the checkpoint defaults. No request sets an output token limit.
+
+Toolchains: Apple clang 17.0.0, rustc and cargo 1.97.1, go 1.27.1, on macOS arm64. On this
+platform AddressSanitizer runs without LeakSanitizer, so leaks are not graded.

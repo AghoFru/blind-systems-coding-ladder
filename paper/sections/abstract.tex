@@ -1,0 +1,16 @@
+\begin{abstract}
+Coding agents are evaluated with compilers and test runners, so their scores mix program
+writing with error finding through execution. I separate the two on 12 systems tasks, each
+written in C11, C++20, Rust, and Go with one shared specification and one hidden test suite
+(48 units, three complexity tiers). One tool server gives the agent the same file tools in
+three rungs: R0 Blind (no compiler or run output), R1 Compiler Only, and R2 Full Execution with
+AddressSanitizer, UndefinedBehaviorSanitizer, and the Go race detector. Hidden tests run only
+after submission, with the same sanitizers. Over 288 codex units, blind agents keep most of
+their pass rate: gpt-6.1-sol passes 47, 48, and 48 of 48 units in R0, R1, and R2, gpt-6-luna 33,
+31, and 35, and the pooled fraction of the full-feedback rate kept without feedback is 0.96
+(paired bootstrap 95\% CI 0.91 to 1.01). The compiler gain is $-0.010$ (CI $-0.052$ to $0.031$)
+and the runtime gain $+0.042$ (CI $-0.010$ to $0.094$). The compiler removes compile errors
+but not failures: P(pass $\mid$ compiles) is 0.84 for Rust and 0.90 for C and C++. Qwen3.5-9B passes 11, 14,
+and 9 of 48 units per rung, all of them fixes in an existing codebase. It gains a little from
+the compiler and loses with execution, because test runs use up its tool budget.
+\end{abstract}

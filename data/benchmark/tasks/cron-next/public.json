@@ -1,0 +1,20 @@
+[
+ {
+  "name": "sample-mon",
+  "stdin": "*/15 9-10 * * MON | 2024-12-30 10:50 | 3\n",
+  "stdout": "2025-01-06 09:00\n2025-01-06 09:15\n2025-01-06 09:30\n",
+  "target": false
+ },
+ {
+  "name": "sample-feb29",
+  "stdin": "0 0 29 feb * | 2024-03-01 00:00 | 2\n",
+  "stdout": "error: no match\n",
+  "target": false
+ },
+ {
+  "name": "sample-or",
+  "stdin": "30 4 1,15 * FRI | 2025-01-01 04:30 | 3\n",
+  "stdout": "2025-01-03 04:30\n2025-01-10 04:30\n2025-01-15 04:30\n",
+  "target": false
+ }
+]

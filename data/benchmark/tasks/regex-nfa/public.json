@@ -1,0 +1,20 @@
+[
+ {
+  "name": "example",
+  "stdin": "pattern a(b|c)*d\nmatch abcbd\nmatch ad\nmatch abx\nsearch xxabcdyy\ncount abdacd\npattern a|ab\nsearch ab\npattern a*\ncount baac\npattern (a\nmatch a\n",
+  "stdout": "yes\nyes\nno\nfound 2 6\n2\nfound 0 2\n4\nerror: unmatched ( at 0\n",
+  "target": false
+ },
+ {
+  "name": "anchors-classes",
+  "stdin": "pattern ^[a-c]+$\nmatch abcabc\nmatch abd\npattern \\d{2,3}\nsearch x1 22 333\ncount 1 22 333 4444\npattern x$\nsearch xx x\nsearch xy\n",
+  "stdout": "yes\nno\nfound 3 5\n3\nfound 3 4\nnone\n",
+  "target": false
+ },
+ {
+  "name": "errors",
+  "stdin": "pattern a**\npattern [z-a]\npattern a\\q\npattern a{101}\npattern b\nmatch b\n",
+  "stdout": "error: nothing to repeat at 2\nerror: bad range at 2\nerror: bad escape at 1\nerror: repeat too large at 1\nyes\n",
+  "target": false
+ }
+]
